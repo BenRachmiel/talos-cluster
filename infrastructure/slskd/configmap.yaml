@@ -1,0 +1,34 @@
+# slskd non-secret config. Soulseek credentials are injected via env
+# (SLSKD_SLSK_USERNAME / SLSKD_SLSK_PASSWORD) from the slskd-soulseek secret.
+# Mounted at /config/slskd.yml; SLSKD_CONFIG points the app at it. Application
+# state (db, logs, incomplete downloads) lives in /app on the rbd PVC.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: slskd-config
+  namespace: rig
+data:
+  slskd.yml: |
+    web:
+      port: 5030
+      # Web/API auth is handled at the edge by oauth2-proxy + dex (SSO).
+      # In-cluster the API is reachable by rig-namespace pods (gain) only.
+      authentication:
+        disabled: true
+    directories:
+      # Completed downloads land in a subdir of the shared library so preamp
+      # indexes them, while staying separable from the curated tree.
+      downloads: /music/_slskd
+      incomplete: /app/incomplete
+    shares:
+      # Share the whole library outward so peers can download from us — many
+      # Soulseek users gate access on whether you share back.
+      directories:
+        - /music
+    soulseek:
+      # Inbound P2P listen port. Reached from the internet via proxy-cloud: an
+      # Envoy TCP forward (VPS:50300 -> this pod's tailnet IP:50300, see
+      # tofu-oci/proxy.nix). slskd's own egress also leaves via that VPS (as a
+      # tailscale exit node), so the IP it advertises to the Soulseek server
+      # matches the inbound one — otherwise it stays permanently "firewalled".
+      listen_port: 50300

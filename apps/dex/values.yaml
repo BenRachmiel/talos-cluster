@@ -50,6 +50,11 @@ config:
       secretEnv: RIG_CLIENT_SECRET
       redirectURIs:
         - https://rig.k8s.benrachmiel.org/oauth2/callback
+    - id: slskd
+      name: slskd
+      secretEnv: SLSKD_CLIENT_SECRET
+      redirectURIs:
+        - https://slskd.k8s.benrachmiel.org/oauth2/callback
     - id: sonarqube
       name: SonarQube
       secretEnv: SONARQUBE_CLIENT_SECRET

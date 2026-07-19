@@ -1,0 +1,75 @@
+# Gates the slskd web UI with dex SSO. slskd has no OIDC of its own, so its
+# native auth is disabled (configmap) and this proxy is the only auth boundary
+# reachable from the internet. Mirrors the sonarqube oauth2-proxy.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: slskd-oauth2-proxy
+  namespace: rig
+  labels:
+    app: slskd-oauth2-proxy
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: slskd-oauth2-proxy
+  template:
+    metadata:
+      labels:
+        app: slskd-oauth2-proxy
+    spec:
+      containers:
+        - name: oauth2-proxy
+          image: quay.io/oauth2-proxy/oauth2-proxy:v7.7.1
+          args:
+            - --provider=oidc
+            - --oidc-issuer-url=https://dex.k8s.benrachmiel.org
+            - --client-id=slskd
+            - --redirect-url=https://slskd.k8s.benrachmiel.org/oauth2/callback
+            - --upstream=http://slskd.rig.svc:5030
+            - --http-address=0.0.0.0:4180
+            - --cookie-name=_oauth2_proxy_slskd
+            - --email-domain=*
+            - --skip-provider-button=true
+          envFrom:
+            - secretRef:
+                name: slskd-oauth-secrets
+          ports:
+            - name: http
+              containerPort: 4180
+              protocol: TCP
+          livenessProbe:
+            httpGet:
+              path: /ping
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          readinessProbe:
+            httpGet:
+              path: /ready
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 25m
+              memory: 64Mi
+            limits:
+              cpu: 100m
+              memory: 128Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: slskd-oauth2-proxy
+  namespace: rig
+  labels:
+    app: slskd-oauth2-proxy
+spec:
+  selector:
+    app: slskd-oauth2-proxy
+  ports:
+    - name: http
+      port: 4180
+      targetPort: http
+      protocol: TCP

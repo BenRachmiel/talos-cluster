@@ -1,0 +1,175 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: slskd
+  namespace: rig
+  labels:
+    app: slskd
+spec:
+  replicas: 1
+  strategy:
+    # RWO config PVC — don't let a new pod start before the old releases the volume.
+    type: Recreate
+  selector:
+    matchLabels:
+      app: slskd
+  template:
+    metadata:
+      labels:
+        app: slskd
+    spec:
+      # fsGroup 1000 group-owns the mounted volumes so slskd can write into the
+      # shared cephfs library (gain/preamp write it with the same gid). If slskd
+      # can't write /music/_slskd, reconcile this with the library's gid.
+      securityContext:
+        fsGroup: 1000
+      # slskd's Soulseek traffic egresses through the proxy-cloud VPS (see the
+      # tailscale sidecar below), so it must NOT use cluster DNS — a ClusterIP
+      # resolver would be unreachable through the exit node. Resolve via public
+      # DNS instead; slskd needs no in-cluster name resolution.
+      dnsPolicy: None
+      dnsConfig:
+        nameservers:
+          - 1.1.1.1
+          - 1.0.0.1
+      containers:
+        - name: slskd
+          image: slskd/slskd:0.25.1
+          env:
+            - name: SLSKD_CONFIG
+              value: /config/slskd.yml
+            # App dir (db, logs, incomplete) — note this one has no SLSKD_ prefix.
+            - name: APP_DIR
+              value: /app
+          envFrom:
+            - secretRef:
+                name: slskd-soulseek
+          ports:
+            - name: http
+              containerPort: 5030
+            - name: soulseek
+              containerPort: 50300
+          volumeMounts:
+            - name: config
+              mountPath: /config
+              readOnly: true
+            - name: app
+              mountPath: /app
+            - name: music
+              mountPath: /music
+          # TCP probe rather than a guessed HTTP health path — a successful
+          # connect to the web port is a sufficient liveness/readiness signal.
+          # Works because the RFC1918 carve-out (ts-routes) keeps kubelet→pod
+          # return traffic on eth0 instead of the exit node.
+          livenessProbe:
+            tcpSocket:
+              port: http
+            initialDelaySeconds: 15
+            periodSeconds: 30
+          readinessProbe:
+            tcpSocket:
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 15
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: "2"
+              memory: 1Gi
+
+        # --- Egress/ingress tunnel to the VPS -------------------------------
+        # slskd only stops being "firewalled" (i.e. can serve uploads/seed) if
+        # the IP it advertises to the Soulseek server == the IP peers reach it
+        # on. The cluster egresses via home CGNAT, so we route slskd's *public*
+        # traffic out through proxy-cloud (the only public IP) as a Tailscale
+        # exit node. Inbound P2P rides back in via an Envoy TCP forward on the
+        # VPS (50300 -> this pod's tailnet IP:50300); see tofu-oci/proxy.nix.
+        - name: tailscale
+          image: ghcr.io/tailscale/tailscale:v1.98.2 # match proxy-cloud's version
+          env:
+            - name: TS_AUTHKEY
+              valueFrom:
+                secretKeyRef:
+                  name: slskd-tailscale
+                  key: TS_AUTHKEY
+            - name: TS_HOSTNAME
+              value: slskd-p2p
+            # Kernel-mode (not userspace) so slskd's raw P2P sockets traverse
+            # tailscale0. --exit-node routes 0.0.0.0/0 out via proxy-cloud;
+            # ts-routes re-pins RFC1918 to eth0 so cluster traffic stays local.
+            - name: TS_USERSPACE
+              value: "false"
+            - name: TS_EXTRA_ARGS
+              # 100.80.138.24 == proxy-cloud's tailnet IP (stable).
+              value: "--exit-node=100.80.138.24 --exit-node-allow-lan-access=true"
+            # Don't let tailscale rewrite /etc/resolv.conf — dnsConfig owns DNS.
+            - name: TS_ACCEPT_DNS
+              value: "false"
+            # Persist node state on the config PVC so the tailnet IP is stable
+            # across restarts (proxy.nix's Envoy forward targets it by IP).
+            - name: TS_STATE_DIR
+              value: /var/lib/tailscale
+          securityContext:
+            capabilities:
+              add:
+                - NET_ADMIN
+          volumeMounts:
+            - name: app
+              mountPath: /var/lib/tailscale
+              subPath: tailscale
+            - name: dev-net-tun
+              mountPath: /dev/net/tun
+          resources:
+            requests:
+              cpu: 25m
+              memory: 64Mi
+            limits:
+              cpu: 500m
+              memory: 128Mi
+
+        # Re-pin RFC1918 (node / pod-CIDR / service-CIDR) to the main table at a
+        # higher priority than tailscale's exit-node rules, so only *public*
+        # traffic leaves via the exit node. Without this, kubelet probes and
+        # oauth2-proxy->slskd replies would be misrouted out the VPS and dropped.
+        # Reconciles in a loop because a tailscale reconnect re-adds its rules.
+        - name: ts-routes
+          image: ghcr.io/tailscale/tailscale:v1.98.2 # reused: ships iproute2
+          command:
+            - /bin/sh
+            - -c
+            - |
+              set -eu
+              while true; do
+                for cidr in 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16; do
+                  ip -4 rule show | grep -q "to $cidr lookup main" \
+                    || ip -4 rule add to "$cidr" priority 5200 lookup main
+                done
+                sleep 30
+              done
+          securityContext:
+            capabilities:
+              add:
+                - NET_ADMIN
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              cpu: 50m
+              memory: 32Mi
+      volumes:
+        - name: config
+          configMap:
+            name: slskd-config
+        - name: app
+          persistentVolumeClaim:
+            claimName: slskd-config
+        - name: music
+          persistentVolumeClaim:
+            claimName: rig-music
+        - name: dev-net-tun
+          hostPath:
+            path: /dev/net/tun
+            type: CharDevice

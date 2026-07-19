@@ -1,0 +1,14 @@
+# slskd application state: SQLite db, logs, search index, incomplete downloads.
+# RWO on rbd is fine — single replica, never shared.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: slskd-config
+  namespace: rig
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: ceph-rbd
+  resources:
+    requests:
+      storage: 5Gi

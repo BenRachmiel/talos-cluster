@@ -1,0 +1,23 @@
+# Web/API — in-cluster only. oauth2-proxy upstreams to this; gain will call it
+# directly for the future REST integration.
+#
+# Note: there is deliberately no LoadBalancer here for the Soulseek P2P port.
+# The home line is CGNAT, so the VPS is the only public ingress, and Soulseek
+# advertises whatever IP slskd *egresses* from — which must therefore also be
+# the VPS IP. Both directions are handled per-pod by the tailscale sidecar in
+# deployment.yaml (VPS exit node for egress; an Envoy TCP forward on the VPS
+# for inbound 50300), not a cluster LB. See README.md "P2P serving".
+apiVersion: v1
+kind: Service
+metadata:
+  name: slskd
+  namespace: rig
+  labels:
+    app: slskd
+spec:
+  selector:
+    app: slskd
+  ports:
+    - name: http
+      port: 5030
+      targetPort: http
