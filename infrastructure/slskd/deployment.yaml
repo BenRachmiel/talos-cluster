@@ -87,7 +87,7 @@ spec:
         # exit node. Inbound P2P rides back in via an Envoy TCP forward on the
         # VPS (50300 -> this pod's tailnet IP:50300); see tofu-oci/proxy.nix.
         - name: tailscale
-          image: ghcr.io/tailscale/tailscale:v1.98.2 # match proxy-cloud's version
+          image: ghcr.io/tailscale/tailscale:v1.98.9 # latest 1.98.x image tag (nixpkgs pins .2 on the VPS, but no :v1.98.2 image exists; tailscale interoperates across patch versions)
           env:
             - name: TS_AUTHKEY
               valueFrom:
@@ -135,7 +135,7 @@ spec:
         # oauth2-proxy->slskd replies would be misrouted out the VPS and dropped.
         # Reconciles in a loop because a tailscale reconnect re-adds its rules.
         - name: ts-routes
-          image: ghcr.io/tailscale/tailscale:v1.98.2 # reused: ships iproute2
+          image: ghcr.io/tailscale/tailscale:v1.98.9 # reused: ships iproute2
           command:
             - /bin/sh
             - -c
