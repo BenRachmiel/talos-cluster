@@ -101,15 +101,12 @@ spec:
             # ts-routes re-pins RFC1918 to eth0 so cluster traffic stays local.
             - name: TS_USERSPACE
               value: "false"
-            # Exit-node egress is enabled in a SECOND pass, only after proxy-cloud
-            # advertises + is approved as an exit node — `tailscale up --exit-node`
-            # fails hard if that node isn't yet in the netmap. On first bring-up we
-            # leave it off so the sidecar simply joins the tailnet and we can read
-            # its stable IP (`tailscale status | grep slskd-p2p`) to fill the VPS
-            # Envoy forward. Once the VPS side is live, set:
-            #   value: "--exit-node=100.80.138.24 --exit-node-allow-lan-access=true"
+            # Egress via proxy-cloud (100.80.138.24) so the IP slskd advertises to
+            # Soulseek == the VPS public IP (inbound rides the VPS Envoy forward to
+            # this node's 100.83.39.10:50300). ts-routes keeps RFC1918 on eth0.
+            # Requires proxy-cloud to advertise + be approved as an exit node.
             - name: TS_EXTRA_ARGS
-              value: ""
+              value: "--exit-node=100.80.138.24 --exit-node-allow-lan-access=true"
             # Don't let tailscale rewrite /etc/resolv.conf — dnsConfig owns DNS.
             - name: TS_ACCEPT_DNS
               value: "false"
