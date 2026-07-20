@@ -1,0 +1,22 @@
+# slskd's tailscale sidecars need NET_ADMIN + a /dev/net/tun hostPath for
+# kernel-mode WireGuard (unavoidable for exit-node egress — userspace tailscale
+# can't provide a default-route tunnel for the slskd container). The cluster's
+# default PodSecurity level is "baseline", which forbids both, so the pod is
+# rejected at admission.
+#
+# slskd must live in `rig` (cephfs PVCs are namespace-scoped — it shares the
+# rig-music library with preamp/gain), and PSA is namespace-scoped with no
+# per-pod exemption, so the whole namespace has to run at "privileged". This is
+# a real posture change for the other rig workloads too; acceptable for a
+# single-tenant home stack, revisit if rig ever hosts untrusted workloads.
+#
+# The `rig` Helm Application only ensures this namespace exists (CreateNamespace)
+# and does not manage its metadata, so owning the Namespace object here is safe.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: rig
+  labels:
+    pod-security.kubernetes.io/enforce: privileged
+    pod-security.kubernetes.io/warn: privileged
+    pod-security.kubernetes.io/audit: privileged
