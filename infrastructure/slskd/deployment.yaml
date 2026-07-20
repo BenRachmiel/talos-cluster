@@ -101,12 +101,24 @@ spec:
             # ts-routes re-pins RFC1918 to eth0 so cluster traffic stays local.
             - name: TS_USERSPACE
               value: "false"
+            # Exit-node egress is enabled in a SECOND pass, only after proxy-cloud
+            # advertises + is approved as an exit node — `tailscale up --exit-node`
+            # fails hard if that node isn't yet in the netmap. On first bring-up we
+            # leave it off so the sidecar simply joins the tailnet and we can read
+            # its stable IP (`tailscale status | grep slskd-p2p`) to fill the VPS
+            # Envoy forward. Once the VPS side is live, set:
+            #   value: "--exit-node=100.80.138.24 --exit-node-allow-lan-access=true"
             - name: TS_EXTRA_ARGS
-              # 100.80.138.24 == proxy-cloud's tailnet IP (stable).
-              value: "--exit-node=100.80.138.24 --exit-node-allow-lan-access=true"
+              value: ""
             # Don't let tailscale rewrite /etc/resolv.conf — dnsConfig owns DNS.
             - name: TS_ACCEPT_DNS
               value: "false"
+            # Use file state on the PVC, NOT a Kubernetes Secret. The image defaults
+            # TS_KUBE_SECRET=tailscale when it detects k8s, which needs kube-API
+            # access + RBAC — unreachable here because the pod uses public DNS and
+            # can't resolve kubernetes.default.svc. Empty string => use TS_STATE_DIR.
+            - name: TS_KUBE_SECRET
+              value: ""
             # Persist node state on the config PVC so the tailnet IP is stable
             # across restarts (proxy.nix's Envoy forward targets it by IP).
             - name: TS_STATE_DIR
