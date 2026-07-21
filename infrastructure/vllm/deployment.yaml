@@ -25,6 +25,10 @@ spec:
       labels:
         app: vllm
     spec:
+      # k8s service-links inject VLLM_PORT=tcp://<svc-ip>:8000 (because the
+      # Service is named "vllm"); vLLM reads VLLM_PORT as an integer for its
+      # engine-core IPC and crashes on the tcp:// value. Disable the injection.
+      enableServiceLinks: false
       runtimeClassName: nvidia # inject NVIDIA driver libs + GPU devices
       nodeSelector:
         nvidia.com/gpu.present: "true"
