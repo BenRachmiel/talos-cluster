@@ -19,7 +19,7 @@ spec:
         app: litellm
       annotations:
         # roll the pod when the config changes
-        checksum/config: "seed-qwen2.5-7b"
+        checksum/config: "qwen3-coder-30b"
     spec:
       containers:
         - name: litellm

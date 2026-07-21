@@ -9,11 +9,12 @@ metadata:
 data:
   config.yaml: |
     model_list:
-      # Clients call model "qwen2.5-7b-instruct"; LiteLLM forwards to vLLM.
+      # Clients call model "qwen3-coder-30b"; LiteLLM forwards to vLLM. The
+      # served-model-name in vLLM is the full HF id, so that's what we send.
       # The hosted_vllm/ provider needs no API key (vLLM is trusted in-cluster).
-      - model_name: qwen2.5-7b-instruct
+      - model_name: qwen3-coder-30b
         litellm_params:
-          model: hosted_vllm/Qwen/Qwen2.5-7B-Instruct
+          model: hosted_vllm/QuantTrio/Qwen3-Coder-30B-A3B-Instruct-AWQ
           api_base: http://vllm.vllm.svc.cluster.local:8000/v1
 
     general_settings:

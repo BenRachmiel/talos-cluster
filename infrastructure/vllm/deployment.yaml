@@ -43,18 +43,24 @@ spec:
             - --max-model-len
             - $(MAX_MODEL_LEN)
             - --gpu-memory-utilization
-            - "0.90"
+            - "0.95" # 30B-A3B AWQ (~16.8GB) is tight on 24GB; claim more
+            # fp8 KV cache halves KV memory so 32k context fits alongside the
+            # MoE weights on a single A5000.
+            - --kv-cache-dtype
+            - fp8
             # Agentic clients (opencode etc.) send tool_choice=auto; vLLM
-            # rejects it unless tool calling is enabled. Qwen2.5 uses the
-            # hermes tool-call parser.
+            # rejects it unless tool calling is enabled. Qwen3-Coder uses the
+            # qwen3_coder tool-call parser (matches the local-llm setup).
             - --enable-auto-tool-choice
             - --tool-call-parser
-            - hermes
+            - qwen3_coder
           env:
+            # Qwen3-Coder-30B-A3B: MoE (30B total / 3B active → fast), AWQ
+            # 4-bit ~16.8GB, purpose-built for agentic coding. Fits one A5000.
             - name: MODEL
-              value: Qwen/Qwen2.5-7B-Instruct
+              value: QuantTrio/Qwen3-Coder-30B-A3B-Instruct-AWQ
             - name: MAX_MODEL_LEN
-              value: "32768" # coding agents need large context; 7B@32k fits 24GB
+              value: "32768"
             - name: HF_HOME
               value: /root/.cache/huggingface
             # HF's Xet backend downloads at a crawl on this network (~KB/s);
