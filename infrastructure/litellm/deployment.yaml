@@ -71,9 +71,11 @@ spec:
           resources:
             requests:
               cpu: 100m
-              memory: 256Mi
-            limits:
               memory: 512Mi
+            limits:
+              # litellm (python) + Prisma migrations spike well past 512Mi on
+              # startup and get OOMKilled; 2Gi gives comfortable headroom.
+              memory: 2Gi
           startupProbe:
             httpGet:
               path: /health/liveliness
