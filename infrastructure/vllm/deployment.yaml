@@ -47,6 +47,10 @@ spec:
               value: "8192"
             - name: HF_HOME
               value: /root/.cache/huggingface
+            # HF's Xet backend downloads at a crawl on this network (~KB/s);
+            # force the classic CDN path, which saturates the link.
+            - name: HF_HUB_DISABLE_XET
+              value: "1"
           ports:
             - name: http
               containerPort: 8000
@@ -67,7 +71,7 @@ spec:
               port: http
             # Weights download + load can take many minutes on first run.
             periodSeconds: 15
-            failureThreshold: 80 # ~20 min budget before giving up
+            failureThreshold: 120 # ~30 min budget for first-boot download + load
           readinessProbe:
             httpGet:
               path: /health
