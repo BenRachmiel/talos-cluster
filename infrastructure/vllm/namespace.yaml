@@ -1,0 +1,8 @@
+# vLLM serves an OpenAI-compatible API on the A5000. It needs no elevated
+# privileges — GPU access is granted by `runtimeClassName: nvidia` plus a
+# `nvidia.com/gpu` resource request, not hostPath/privileged — so the namespace
+# runs at the cluster-default PodSecurity "baseline" (no override here).
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: vllm

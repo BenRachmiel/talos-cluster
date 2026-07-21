@@ -1,0 +1,5 @@
+name: nvidia-device-plugin
+repoURL: https://nvidia.github.io/k8s-device-plugin
+chart: nvidia-device-plugin
+chartVersion: "0.19.3"
+targetNamespace: kube-system

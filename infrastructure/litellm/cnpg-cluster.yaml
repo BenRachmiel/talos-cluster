@@ -1,0 +1,20 @@
+# Postgres backing the LiteLLM proxy: virtual keys, teams/users, spend + usage
+# logs, and any models added via the admin UI. Same single-instance CNPG pattern
+# as keycloak-db / mlflow-db. Credentials come from vault via ExternalSecret.
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: litellm-db
+  namespace: litellm
+spec:
+  instances: 1
+  enableSuperuserAccess: false
+  storage:
+    storageClass: ceph-rbd
+    size: 5Gi
+  bootstrap:
+    initdb:
+      database: litellm
+      owner: litellm
+      secret:
+        name: litellm-db-credentials

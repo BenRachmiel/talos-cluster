@@ -1,0 +1,21 @@
+# NVIDIA k8s device plugin — advertises nvidia.com/gpu on the GPU node so pods
+# can request GPUs. Driver + container-toolkit come from the Talos system
+# extensions (nvidia-open-gpu-kernel-modules + nvidia-container-toolkit), NOT
+# from this chart, so there is no driver/toolkit here — just the plugin.
+#
+# The plugin pod runs under the `nvidia` RuntimeClass (registered by the
+# container-toolkit extension) so the driver libraries are injected and NVML
+# can enumerate the GPU. RuntimeClass object lives in
+# infrastructure/nvidia-runtime/.
+
+# Only schedule on the GPU node (labelled by the gpu-worker Talos patch).
+nodeSelector:
+  nvidia.com/gpu.present: "true"
+
+runtimeClassName: nvidia
+
+# gpu-feature-discovery (extra node labels for GPU product/memory) left off to
+# keep the footprint minimal — the plugin alone is enough to schedule workloads.
+# Flip to true later if you want richer scheduling labels.
+gfd:
+  enabled: false

@@ -1,0 +1,16 @@
+# HuggingFace model cache. vLLM downloads model weights here on first start;
+# persisting them avoids a multi-GB re-download on every pod restart. RWO on
+# nvme rbd — single replica, never shared. Size for a couple of models; the
+# A5000 (24 GB VRAM) tops out around 14B-class weights anyway.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: vllm-model-cache
+  namespace: vllm
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: ceph-rbd-nvme
+  resources:
+    requests:
+      storage: 100Gi

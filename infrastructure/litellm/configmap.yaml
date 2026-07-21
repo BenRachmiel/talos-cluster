@@ -1,0 +1,26 @@
+# LiteLLM proxy config. Backends are added here (seed) and/or via the /ui once
+# store_model_in_db is on. The only backend for now is the in-cluster vLLM,
+# reached over its ClusterIP service (never exposed publicly).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: litellm-config
+  namespace: litellm
+data:
+  config.yaml: |
+    model_list:
+      # Clients call model "qwen2.5-7b-instruct"; LiteLLM forwards to vLLM.
+      # The hosted_vllm/ provider needs no API key (vLLM is trusted in-cluster).
+      - model_name: qwen2.5-7b-instruct
+        litellm_params:
+          model: hosted_vllm/Qwen/Qwen2.5-7B-Instruct
+          api_base: http://vllm.vllm.svc.cluster.local:8000/v1
+
+    general_settings:
+      master_key: os.environ/LITELLM_MASTER_KEY
+      database_url: os.environ/DATABASE_URL
+      store_model_in_db: true
+
+    litellm_settings:
+      drop_params: true
+      telemetry: false

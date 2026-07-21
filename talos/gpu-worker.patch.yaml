@@ -1,15 +1,35 @@
-# Additional patch for the GPU worker node — merge with worker.patch.yaml
-# Apply with: talosctl gen config ... --config-patch-worker @worker.patch.yaml --config-patch-worker @gpu-worker.patch.yaml
-# Or apply post-generation: talosctl machineconfig patch worker.yaml --patch @gpu-worker.patch.yaml
+# GPU worker patch — applied ON TOP OF worker.patch.yaml + worker0.patch.yaml
+# Target node: talos-3sa-exn (192.168.2.92) — the node with the A5000 passthrough.
+#
+# System extensions are NOT installed via machine.install.extensions (that field
+# is inert on Talos >= 1.5). They are baked into the installer image via an Image
+# Factory schematic and applied with `talosctl upgrade --image`.
+#
+# GPU schematic (base extensions + nvidia), secureboot variant:
+#   customization.systemExtensions.officialExtensions:
+#     - siderolabs/crun
+#     - siderolabs/qemu-guest-agent
+#     - siderolabs/util-linux-tools
+#     - siderolabs/nvidia-container-toolkit
+#     - siderolabs/nvidia-open-gpu-kernel-modules   # "open" modules = Ampere (A5000)
+#   bootloader: sd-boot
+# Schematic ID: e464178871469728d3fa85f4777d6f57f86cfb601a2e1824bcc17c71176d8d40
+#
+# Rebuild / upgrade:
+#   curl -X POST --data-binary @schematic.yaml https://factory.talos.dev/schematics
+#   talosctl upgrade -n 192.168.2.92 \
+#     --image factory.talos.dev/installer-secureboot/<ID>:v1.13.4
+# Apply this patch (module autoload + node label) after the upgrade:
+#   talosctl patch mc -n 192.168.2.92 --patch @talos/gpu-worker.patch.yaml
 
 machine:
   install:
-    extensions:
-      - image: ghcr.io/siderolabs/qemu-guest-agent:latest
-      - image: ghcr.io/siderolabs/crun:latest
-      - image: ghcr.io/siderolabs/nvidia-container-toolkit:latest
-      - image: ghcr.io/siderolabs/nvidia-open-gpu-kernel-modules:latest
+    # Override the base worker image with the GPU schematic so reinstall/upgrade
+    # keeps the nvidia extensions. SecureBoot is enforced on this node.
+    image: factory.talos.dev/installer-secureboot/e464178871469728d3fa85f4777d6f57f86cfb601a2e1824bcc17c71176d8d40:v1.13.4
 
+  # Load the NVIDIA kernel modules provided by the extension. Under SecureBoot
+  # with module signature enforcement, these are signed by the Factory build.
   kernel:
     modules:
       - name: nvidia
