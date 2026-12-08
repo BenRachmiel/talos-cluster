@@ -1,0 +1,30 @@
+apiVersion: awx.ansible.com/v1beta1
+kind: AWX
+metadata:
+  name: awx
+  namespace: awx
+  annotations:
+    # CRD is installed by the awx-operator app, which may sync after this one
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  service_type: ClusterIP
+  ingress_type: none  # routed by httproute.yaml
+  postgres_configuration_secret: awx-postgres-configuration
+  secret_key_secret: awx-secret-key
+  admin_password_secret: awx-admin-password
+  extra_settings:
+    # TLS terminates at the gateway
+    - setting: CSRF_TRUSTED_ORIGINS
+      value: "['https://awx.k8s.benrachmiel.org']"
+    - setting: SOCIAL_AUTH_REDIRECT_IS_HTTPS
+      value: "True"
+    - setting: TOWER_URL_BASE
+      value: "'https://awx.k8s.benrachmiel.org'"
+    - setting: SOCIAL_AUTH_OIDC_OIDC_ENDPOINT
+      value: "'https://dex.k8s.benrachmiel.org'"
+    - setting: SOCIAL_AUTH_OIDC_KEY
+      value: "'awx'"
+  extra_settings_files:
+    secrets:
+      - name: awx-oidc-settings
+        key: oidc.py

@@ -1,0 +1,19 @@
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: awx-db
+  namespace: awx
+spec:
+  # AWX 24.6.1 is tested against PostgreSQL 15
+  imageName: ghcr.io/cloudnative-pg/postgresql:15
+  instances: 1
+  enableSuperuserAccess: false
+  storage:
+    storageClass: ceph-rbd
+    size: 10Gi
+  bootstrap:
+    initdb:
+      database: awx
+      owner: awx
+      secret:
+        name: awx-db-credentials

@@ -1,0 +1,5 @@
+name: awx-operator
+repoURL: https://ansible-community.github.io/awx-operator-helm/
+chart: awx-operator
+chartVersion: 3.2.1
+targetNamespace: awx

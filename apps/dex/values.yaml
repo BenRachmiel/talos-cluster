@@ -30,6 +30,11 @@ config:
       secretEnv: ARGOCD_CLIENT_SECRET
       redirectURIs:
         - https://argo.k8s.benrachmiel.org/auth/callback
+    - id: awx
+      name: AWX
+      secretEnv: AWX_CLIENT_SECRET
+      redirectURIs:
+        - https://awx.k8s.benrachmiel.org/sso/complete/oidc/
     - id: grafana
       name: Grafana
       secretEnv: GRAFANA_CLIENT_SECRET
