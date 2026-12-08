@@ -6,13 +6,13 @@
     {
       "customType": "regex",
       "managerFilePatterns": ["/^apps/[^/]+/config\\.yaml$/"],
-      "matchStrings": ["repoURL: (?<registryUrl>https://\\S+)\\nchart: (?<depName>\\S+)\\nchartVersion: (?<currentValue>\\S+)"],
+      "matchStrings": ["repoURL: (?<registryUrl>https://\\S+)\\nchart: (?<depName>\\S+)\\nchartVersion: \"?(?<currentValue>[^\"\\s]+)"],
       "datasourceTemplate": "helm"
     },
     {
       "customType": "regex",
       "managerFilePatterns": ["/^apps/[^/]+/config\\.yaml$/"],
-      "matchStrings": ["repoURL: (?<registry>ghcr\\.io/\\S+)\\nchart: (?<chart>\\S+)\\nchartVersion: (?<currentValue>\\S+)"],
+      "matchStrings": ["repoURL: (?<registry>ghcr\\.io/\\S+)\\nchart: (?<chart>\\S+)\\nchartVersion: \"?(?<currentValue>[^\"\\s]+)"],
       "depNameTemplate": "{{{registry}}}/{{{chart}}}",
       "datasourceTemplate": "docker"
     }
