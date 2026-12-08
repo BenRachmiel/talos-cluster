@@ -1,6 +1,20 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": [
-    "config:recommended"
+  "extends": ["config:recommended"],
+  "kubernetes": { "managerFilePatterns": ["/^infrastructure/.+\\.yaml$/"] },
+  "customManagers": [
+    {
+      "customType": "regex",
+      "managerFilePatterns": ["/^apps/[^/]+/config\\.yaml$/"],
+      "matchStrings": ["repoURL: (?<registryUrl>https://\\S+)\\nchart: (?<depName>\\S+)\\nchartVersion: (?<currentValue>\\S+)"],
+      "datasourceTemplate": "helm"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": ["/^apps/[^/]+/config\\.yaml$/"],
+      "matchStrings": ["repoURL: (?<registry>ghcr\\.io/\\S+)\\nchart: (?<chart>\\S+)\\nchartVersion: (?<currentValue>\\S+)"],
+      "depNameTemplate": "{{{registry}}}/{{{chart}}}",
+      "datasourceTemplate": "docker"
+    }
   ]
 }
