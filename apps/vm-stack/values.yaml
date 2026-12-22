@@ -52,16 +52,19 @@ alertmanager:
 # --- Grafana ---
 grafana:
   enabled: true
+  # Single RWO volume: the old pod must release it before the new one starts
+  deploymentStrategy:
+    type: Recreate
   persistence:
     enabled: true
     storageClassName: ceph-rbd
     size: 5Gi
   resources:
     limits:
-      memory: 256Mi
+      memory: 512Mi
     requests:
       cpu: 50m
-      memory: 128Mi
+      memory: 256Mi
   grafana.ini:
     server:
       root_url: https://grafana.k8s.benrachmiel.org
