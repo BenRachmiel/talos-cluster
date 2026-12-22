@@ -8,6 +8,8 @@ metadata:
   namespace: litellm
 spec:
   instances: 1
+  # A single instance has nowhere to fail over; the PDB would only block node drains
+  enablePDB: false
   enableSuperuserAccess: false
   storage:
     storageClass: ceph-rbd

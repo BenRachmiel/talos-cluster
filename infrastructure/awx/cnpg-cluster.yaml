@@ -7,6 +7,8 @@ spec:
   # AWX 24.6.1 is tested against PostgreSQL 15
   imageName: ghcr.io/cloudnative-pg/postgresql:15
   instances: 1
+  # A single instance has nowhere to fail over; the PDB would only block node drains
+  enablePDB: false
   enableSuperuserAccess: false
   storage:
     storageClass: ceph-rbd
