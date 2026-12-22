@@ -1,5 +1,5 @@
 name: external-secrets
 repoURL: https://charts.external-secrets.io
 chart: external-secrets
-chartVersion: 2.15.0
+chartVersion: 3.0.0
 targetNamespace: external-secrets
