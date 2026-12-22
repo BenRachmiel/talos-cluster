@@ -1,9 +1,8 @@
 # vLLM OpenAI-compatible server on the A5000.
 #
 # ── To change the served model ──────────────────────────────────────────────
-# Edit the MODEL env var below (any HuggingFace repo id) and, if needed,
-# MAX_MODEL_LEN. The default is Qwen2.5-7B-Instruct: ungated (no HF token),
-# ~15 GB fp16 weights, fits comfortably in 24 GB with room for the KV cache.
+# Edit the MODEL, MODEL_REVISION and MAX_MODEL_LEN env vars below and the
+# model-specific args, then the LiteLLM entry in infrastructure/litellm/.
 # For a gated model (e.g. Llama), add HF_TOKEN via an external-secrets Secret
 # and reference it here — see README.md.
 apiVersion: apps/v1
@@ -34,33 +33,44 @@ spec:
         nvidia.com/gpu.present: "true"
       containers:
         - name: vllm
-          image: vllm/vllm-openai:v0.25.1
+          image: vllm/vllm-openai:v0.35.0
           args:
-            - --model
             - $(MODEL)
+            - --revision
+            - $(MODEL_REVISION)
             - --served-model-name
             - $(MODEL)
             - --max-model-len
             - $(MAX_MODEL_LEN)
             - --gpu-memory-utilization
-            - "0.95" # 30B-A3B AWQ (~16.8GB) is tight on 24GB; claim more
-            # fp8 KV cache halves KV memory so 32k context fits alongside the
-            # MoE weights on a single A5000.
+            - "0.95" # ~19GiB of weights on a 24GB card; claim more
+            # fp8 KV cache halves KV memory.
             - --kv-cache-dtype
             - fp8
+            # Trade images and concurrency for context: skip the vision tower,
+            # cap parallel requests (the hybrid layers cost VRAM per request)
+            # and compile CUDA graphs only for those batch sizes.
+            - --language-model-only
+            - --max-num-seqs
+            - "4"
+            - --compilation-config
+            - '{"cudagraph_capture_sizes":[1,2,4]}'
             # Agentic clients (opencode etc.) send tool_choice=auto; vLLM
-            # rejects it unless tool calling is enabled. Qwen3-Coder uses the
-            # qwen3_coder tool-call parser (matches the local-llm setup).
+            # rejects it unless tool calling is enabled.
             - --enable-auto-tool-choice
             - --tool-call-parser
             - qwen3_coder
+            - --reasoning-parser
+            - qwen3
           env:
-            # Qwen3-Coder-30B-A3B: MoE (30B total / 3B active → fast), AWQ
-            # 4-bit ~16.8GB, purpose-built for agentic coding. Fits one A5000.
+            # Qwen3.6-35B-A3B: MoE (35B total / 3B active), 4-bit community
+            # build with no published quality benchmarks, so pinned by commit.
             - name: MODEL
-              value: QuantTrio/Qwen3-Coder-30B-A3B-Instruct-AWQ
+              value: hyperhuzaifa/Qwen3.6-35B-A3B-W4A16-AWQ
+            - name: MODEL_REVISION
+              value: 0cb4bb6c7a08b9e52b3042a8416c3e1e89737dcc
             - name: MAX_MODEL_LEN
-              value: "32768"
+              value: "102400"
             - name: HF_HOME
               value: /root/.cache/huggingface
             # HF's Xet backend downloads at a crawl on this network (~KB/s);

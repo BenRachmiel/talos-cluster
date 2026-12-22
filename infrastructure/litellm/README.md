@@ -49,11 +49,11 @@ curl -s https://litellm.k8s.benrachmiel.org/v1/models \
 # Chat
 curl -s https://litellm.k8s.benrachmiel.org/v1/chat/completions \
   -H "Authorization: Bearer sk-YOURKEY" -H 'content-type: application/json' \
-  -d '{"model":"qwen2.5-7b-instruct","messages":[{"role":"user","content":"hi"}]}' | jq
+  -d '{"model":"qwen3.6-35b","messages":[{"role":"user","content":"hi"}]}' | jq
 ```
 
 OpenAI SDK: set `base_url=https://litellm.k8s.benrachmiel.org/v1`, `api_key=sk-YOURKEY`,
-`model=qwen2.5-7b-instruct`.
+`model=qwen3.6-35b`.
 
 ## Adding models
 

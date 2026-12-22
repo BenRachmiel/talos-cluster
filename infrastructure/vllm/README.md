@@ -20,8 +20,11 @@ limit (both set in `deployment.yaml`).
 
 Edit `MODEL` (and `MAX_MODEL_LEN` if needed) in `deployment.yaml`. Any HuggingFace
 repo id works. Weights are cached on the `vllm-model-cache` PVC (nvme rbd), so a
-model is only downloaded once. Keep the model inside 24 GB of VRAM — a 7B fits at
-fp16; for ~14B use an AWQ/GPTQ 4-bit build and add `--quantization awq`.
+model is only downloaded once. Keep the model inside 24 GB of VRAM; for anything
+large that means a 4-bit (AWQ/GPTQ) build.
+
+The startup log line `GPU KV cache size: N tokens` is the context pool shared by
+all requests. `MAX_MODEL_LEN` must fit in it.
 
 ### Gated models (Llama, etc.)
 
