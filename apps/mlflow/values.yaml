@@ -1,3 +1,6 @@
+# Parked: set back to 1 (and drop the CNPG hibernation annotation) to use again
+replicaCount: 0
+
 backendStore:
   databaseMigration: true
   databaseConnectionCheck: true
