@@ -1,7 +1,7 @@
 # Loki — log storage, single-binary mode for small clusters
 # Install with:
-#   helm repo add grafana https://grafana.github.io/helm-charts
-#   helm install loki grafana/loki -n monitoring --create-namespace -f loki-values.yaml
+#   helm repo add grafana-community https://grafana-community.github.io/helm-charts
+#   helm install loki grafana-community/loki -n monitoring --create-namespace -f loki-values.yaml
 
 deploymentMode: SingleBinary
 
