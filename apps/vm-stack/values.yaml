@@ -65,14 +65,6 @@ grafana:
     requests:
       cpu: 50m
       memory: 256Mi
-  # The chart now pins datasource UIDs; drop the old auto-UID rows so provisioning
-  # can recreate them. Must sort before the chart's datasource file.
-  datasources:
-    00-reset.yaml:
-      apiVersion: 1
-      deleteDatasources:
-        - {name: VictoriaMetrics, orgId: 1}
-        - {name: Alertmanager, orgId: 1}
   grafana.ini:
     server:
       root_url: https://grafana.k8s.benrachmiel.org
