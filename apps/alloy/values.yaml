@@ -41,7 +41,7 @@ alloy:
         forward_to = [prometheus.remote_write.victoriametrics.receiver]
       }
 
-      // Discover local pods only (node-exporter, Cilium agent)
+      // Discover local pods only (node-exporter, Cilium agent, pod logs)
       discovery.kubernetes "local_pods" {
         role = "pod"
         selectors {
@@ -157,12 +157,8 @@ alloy:
       // LOGS — collect from all local pods and push to Loki
       // ============================================================
 
-      discovery.kubernetes "pod_logs" {
-        role = "pod"
-      }
-
       discovery.relabel "pod_logs" {
-        targets = discovery.kubernetes.pod_logs.targets
+        targets = discovery.kubernetes.local_pods.targets
 
         rule {
           source_labels = ["__meta_kubernetes_namespace"]
@@ -200,9 +196,7 @@ alloy:
             level   = "level",
             msg     = "msg",
             message = "message",
-          }
-          drop_malformed = true
-        }
+          }        }
         stage.labels {
           values = {
             level = "",
@@ -219,6 +213,11 @@ alloy:
 
 controller:
   type: daemonset
+  # Every node collects its own logs and metrics, the control plane included
+  tolerations:
+    - key: node-role.kubernetes.io/control-plane
+      operator: Exists
+      effect: NoSchedule
   resources:
     limits:
       memory: 256Mi
