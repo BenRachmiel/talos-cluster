@@ -18,7 +18,7 @@
 # Rebuild / upgrade:
 #   curl -X POST --data-binary @schematic.yaml https://factory.talos.dev/schematics
 #   talosctl upgrade -n 192.168.2.92 \
-#     --image factory.talos.dev/installer-secureboot/<ID>:v1.13.14
+#     --image factory.talos.dev/installer-secureboot/<ID>:v1.14.8
 # Apply this patch (module autoload + node label) after the upgrade:
 #   talosctl patch mc -n 192.168.2.92 --patch @talos/gpu-worker.patch.yaml
 
@@ -26,7 +26,7 @@ machine:
   install:
     # Override the base worker image with the GPU schematic so reinstall/upgrade
     # keeps the nvidia extensions. SecureBoot is enforced on this node.
-    image: factory.talos.dev/installer-secureboot/e464178871469728d3fa85f4777d6f57f86cfb601a2e1824bcc17c71176d8d40:v1.13.14
+    image: factory.talos.dev/installer-secureboot/e464178871469728d3fa85f4777d6f57f86cfb601a2e1824bcc17c71176d8d40:v1.14.8
 
   # Load the NVIDIA kernel modules provided by the extension. Under SecureBoot
   # with module signature enforcement, these are signed by the Factory build.
