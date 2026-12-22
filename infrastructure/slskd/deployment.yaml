@@ -34,7 +34,7 @@ spec:
           - 1.0.0.1
       containers:
         - name: slskd
-          image: slskd/slskd:0.25.1
+          image: slskd/slskd:0.26.2
           env:
             - name: SLSKD_CONFIG
               value: /config/slskd.yml

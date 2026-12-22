@@ -1,5 +1,5 @@
 name: gitlab-runner
 repoURL: https://charts.gitlab.io
 chart: gitlab-runner
-chartVersion: 0.86.0
+chartVersion: 0.94.6
 targetNamespace: gitlab-runner

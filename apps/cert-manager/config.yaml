@@ -1,5 +1,5 @@
 name: cert-manager
 repoURL: https://charts.jetstack.io
 chart: cert-manager
-chartVersion: v1.20.0
+chartVersion: v1.21.4
 targetNamespace: cert-manager
