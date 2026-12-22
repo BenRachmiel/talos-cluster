@@ -1,5 +1,5 @@
 name: vm-stack
 repoURL: https://victoriametrics.github.io/helm-charts/
 chart: victoria-metrics-k8s-stack
-chartVersion: 0.72.4
+chartVersion: 0.101.0
 targetNamespace: monitoring
