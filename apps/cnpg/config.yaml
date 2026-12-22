@@ -1,5 +1,5 @@
 name: cnpg
 repoURL: https://cloudnative-pg.github.io/charts
 chart: cloudnative-pg
-chartVersion: 0.27.1
+chartVersion: 0.30.0
 targetNamespace: cnpg-system
