@@ -99,6 +99,11 @@ alloy:
           action        = "keep"
         }
         rule {
+          source_labels = ["__meta_kubernetes_pod_ip"]
+          target_label  = "__address__"
+          replacement   = "$1:9962"
+        }
+        rule {
           source_labels = ["__meta_kubernetes_namespace"]
           target_label  = "namespace"
         }

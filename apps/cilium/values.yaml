@@ -80,6 +80,10 @@ hubble:
       - icmp
       - httpV2:exemplars=true;labelsContext=source_ip,source_namespace,source_workload,destination_ip,destination_namespace,destination_workload,traffic_direction
 
+# Agent metrics on :9962, scraped by Alloy
+prometheus:
+  enabled: true
+
 # Operator
 operator:
   replicas: 1
