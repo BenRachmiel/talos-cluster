@@ -3,6 +3,12 @@
 #   helm repo add argo https://argoproj.github.io/argo-helm
 #   helm install argocd argo/argo-cd -n argocd --create-namespace -f argocd-values.yaml
 
+global:
+  image:
+    tag: v3.6.7 # chart 10.20.12 ships 3.6.6; drop once a chart ships >= 3.6.7
+  networkPolicy:
+    create: false
+
 configs:
   cm:
     url: https://argo.k8s.benrachmiel.org
@@ -114,10 +120,10 @@ repoServer:
     prometheus.io/path: /metrics
   resources:
     limits:
-      memory: 256Mi
+      memory: 1Gi
     requests:
-      cpu: 50m
-      memory: 128Mi
+      cpu: 100m
+      memory: 256Mi
 
 dex:
   enabled: false
