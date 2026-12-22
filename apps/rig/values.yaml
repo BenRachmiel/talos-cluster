@@ -85,6 +85,13 @@ extraObjects:
             conversionStrategy: Default
             decodingStrategy: None
             metadataPolicy: None
+        - secretKey: LISTENBRAINZ_TOKEN
+          remoteRef:
+            key: rig/secrets
+            property: listenbrainz-token
+            conversionStrategy: Default
+            decodingStrategy: None
+            metadataPolicy: None
 
   - apiVersion: external-secrets.io/v1
     kind: ExternalSecret
