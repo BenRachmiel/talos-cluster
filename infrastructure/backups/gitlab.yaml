@@ -1,0 +1,116 @@
+# Pulls proxy-cloud's newest GitLab backup onto CephFS. The key can only read
+# the backup directory (tofu-oci, hosts/proxy-cloud/gitlab.nix).
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: gitlab-pull-ssh
+  namespace: backups
+spec:
+  refreshInterval: 1h
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: vault
+  target:
+    name: gitlab-pull-ssh
+    creationPolicy: Owner
+  data:
+    - secretKey: private-key
+      remoteRef:
+        conversionStrategy: Default
+        decodingStrategy: None
+        key: backups/gitlab-ssh
+        metadataPolicy: None
+        property: private-key
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: gitlab-backups
+  namespace: backups
+spec:
+  accessModes:
+    - ReadWriteMany
+  storageClassName: cephfs
+  resources:
+    requests:
+      storage: 15Gi
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: gitlab-pull-script
+  namespace: backups
+data:
+  known_hosts: |
+    [151.145.91.156]:19827 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILpJhuNeo5/L/mkynt18xin6aVGQc+UyaKqofcpxPqFz
+  pull.sh: |
+    set -eu
+    apk add --quiet --no-cache openssh-client rsync
+    export RSYNC_RSH="ssh -i /ssh/private-key -p 19827 -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=/script/known_hosts"
+    remote=root@151.145.91.156
+    cd /backups
+    mkdir -p incoming daily weekly monthly
+
+    latest=$(rsync --list-only "$remote:/" | awk '$NF ~ /_gitlab_backup\.tar$/ {print $NF}' | sort | tail -n 1)
+    test -n "$latest"
+    # Names start with the backup's unix time; fail if GitLab stopped producing them.
+    test $(($(date +%s) - ${latest%%_*})) -lt "$MAX_AGE_SECONDS"
+
+    rsync "$remote:/$latest" "incoming/$latest"
+    tar -tf "incoming/$latest" > /dev/null
+    mv "incoming/$latest" "daily/$latest"
+    find daily -type f ! -name "$latest" -delete
+
+    # Hard links: a slot only costs space once daily has moved on. An empty slot is
+    # filled straight away, so there are always three restore points.
+    keep() {
+      rm -f "$1"/*
+      ln "daily/$latest" "$1/$latest"
+    }
+    if [ "$(date +%u)" = 7 ] || [ -z "$(ls weekly)" ]; then keep weekly; fi
+    if [ "$(date +%d)" = 01 ] || [ -z "$(ls monthly)" ]; then keep monthly; fi
+    ls -l daily weekly monthly
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: gitlab-backup-pull
+  namespace: backups
+spec:
+  # After proxy-cloud writes its backup at 03:30 UTC
+  schedule: "0 7 * * *"
+  timeZone: Asia/Jerusalem
+  concurrencyPolicy: Forbid
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      activeDeadlineSeconds: 3600
+      template:
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          containers:
+            - name: pull
+              image: alpine:3.24.4
+              command: ["sh", "/script/pull.sh"]
+              env:
+                - name: MAX_AGE_SECONDS
+                  value: "129600"
+              volumeMounts:
+                - name: backups
+                  mountPath: /backups
+                - name: script
+                  mountPath: /script
+                - name: ssh
+                  mountPath: /ssh
+          volumes:
+            - name: backups
+              persistentVolumeClaim:
+                claimName: gitlab-backups
+            - name: script
+              configMap:
+                name: gitlab-pull-script
+            - name: ssh
+              secret:
+                secretName: gitlab-pull-ssh
+                defaultMode: 0400
