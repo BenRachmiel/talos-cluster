@@ -1,0 +1,62 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: vault-backup
+  namespace: backups
+spec:
+  schedule: "45 3 * * *"
+  timeZone: Asia/Jerusalem
+  concurrencyPolicy: Forbid
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      activeDeadlineSeconds: 900
+      template:
+        spec:
+          restartPolicy: Never
+          serviceAccountName: vault-backup
+          initContainers:
+            - name: snapshot
+              image: hashicorp/vault:2.2.2
+              command: ["sh", "-ec"]
+              args:
+                - |
+                  export VAULT_TOKEN="$(vault write -field=token auth/kubernetes/login \
+                    role=backup jwt=@/var/run/secrets/kubernetes.io/serviceaccount/token)"
+                  vault operator raft snapshot save /work/snapshot
+              env:
+                - name: VAULT_ADDR
+                  value: https://vault.benrachmiel.org
+              volumeMounts:
+                - name: work
+                  mountPath: /work
+          containers:
+            - name: upload
+              image: alpine:3.24.4
+              command: ["sh", "/script/upload.sh"]
+              env:
+                - name: NAME
+                  value: vault
+                - name: AGE_RECIPIENT
+                  value: age13w6dn3erqrdslux69wyv0dkkrstjx4g9dhdnyauf4wc800u0tpjsywd9sg
+                - name: UPLOAD_URL
+                  valueFrom:
+                    secretKeyRef:
+                      name: backup-upload
+                      key: upload-url
+                - name: PING_URL
+                  valueFrom:
+                    secretKeyRef:
+                      name: backup-upload
+                      key: vault-ping-url
+              volumeMounts:
+                - name: work
+                  mountPath: /work
+                - name: script
+                  mountPath: /script
+          volumes:
+            - name: work
+              emptyDir: {}
+            - name: script
+              configMap:
+                name: upload-script
