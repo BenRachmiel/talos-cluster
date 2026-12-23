@@ -40,6 +40,11 @@ config:
       secretEnv: GRAFANA_CLIENT_SECRET
       redirectURIs:
         - https://grafana.k8s.benrachmiel.org/login/generic_oauth
+    - id: hubble
+      name: Hubble
+      secretEnv: HUBBLE_CLIENT_SECRET
+      redirectURIs:
+        - https://hubble.k8s.benrachmiel.org/oauth2/callback
     - id: music-downloader
       name: Music Downloader
       secretEnv: MUSIC_DOWNLOADER_CLIENT_SECRET
