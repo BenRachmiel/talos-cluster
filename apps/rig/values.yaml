@@ -36,6 +36,7 @@ preamp:
     enabled: false
   config:
     collectorTokenEnabled: true
+    listenbrainzEnabled: true
   secrets:
     existingSecret: rig-preamp-secrets
   persistence:
@@ -118,6 +119,13 @@ extraObjects:
           remoteRef:
             key: preamp/secrets
             property: collector-token
+            conversionStrategy: Default
+            decodingStrategy: None
+            metadataPolicy: None
+        - secretKey: PREAMP_LISTENBRAINZ_TOKEN
+          remoteRef:
+            key: rig/secrets
+            property: listenbrainz-token
             conversionStrategy: Default
             decodingStrategy: None
             metadataPolicy: None
