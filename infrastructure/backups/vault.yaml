@@ -17,7 +17,7 @@ spec:
           serviceAccountName: vault-backup
           initContainers:
             - name: snapshot
-              image: hashicorp/vault:2.2.2
+              image: hashicorp/vault:2.2.3
               command: ["sh", "-ec"]
               args:
                 - |
