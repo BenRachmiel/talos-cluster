@@ -18,7 +18,9 @@ spec:
           initContainers:
             - name: snapshot
               image: ghcr.io/siderolabs/talosctl:v1.14.8
-              args: ["--nodes", "192.168.2.91", "etcd", "snapshot", "/work/snapshot"]
+              # The issued talosconfig points at talos.default, which this cluster
+              # does not have, so name the control plane directly.
+              args: ["--endpoints", "192.168.2.91", "--nodes", "192.168.2.91", "etcd", "snapshot", "/work/snapshot"]
               volumeMounts:
                 - name: work
                   mountPath: /work
