@@ -70,3 +70,26 @@ spec:
       allowedRoutes:
         namespaces:
           from: All
+    # libalevin.com apex + www (separate Cloudflare zone, same DNS-01 token).
+    - name: https-libalevin
+      protocol: HTTPS
+      port: 443
+      hostname: "libalevin.com"
+      tls:
+        mode: Terminate
+        certificateRefs:
+          - name: libalevin-com-tls
+      allowedRoutes:
+        namespaces:
+          from: All
+    - name: https-libalevin-www
+      protocol: HTTPS
+      port: 443
+      hostname: "www.libalevin.com"
+      tls:
+        mode: Terminate
+        certificateRefs:
+          - name: libalevin-com-tls
+      allowedRoutes:
+        namespaces:
+          from: All

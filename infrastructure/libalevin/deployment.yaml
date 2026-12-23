@@ -1,0 +1,54 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: libalevin
+  namespace: libalevin
+  labels:
+    app: libalevin
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: libalevin
+  template:
+    metadata:
+      labels:
+        app: libalevin
+    spec:
+      # Public GHCR image — no imagePullSecrets needed.
+      containers:
+        - name: libalevin
+          # SHA-pinned tag is immutable, so IfNotPresent + pin the tag to roll.
+          image: ghcr.io/benrachmiel/libalevin-site:sha-ea241dc
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8080
+          # Single static page — probe the root.
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 8080
+            initialDelaySeconds: 3
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /
+              port: 8080
+            initialDelaySeconds: 5
+            periodSeconds: 20
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 101
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            seccompProfile:
+              type: RuntimeDefault
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              cpu: 200m
+              memory: 128Mi
