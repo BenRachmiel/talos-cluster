@@ -1,0 +1,59 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: etcd-backup
+  namespace: backups
+spec:
+  schedule: "30 3 * * *"
+  timeZone: Asia/Jerusalem
+  concurrencyPolicy: Forbid
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      activeDeadlineSeconds: 900
+      template:
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          initContainers:
+            - name: snapshot
+              image: ghcr.io/siderolabs/talosctl:v1.14.8
+              args: ["--nodes", "192.168.2.91", "etcd", "snapshot", "/work/snapshot"]
+              volumeMounts:
+                - name: work
+                  mountPath: /work
+                - name: talosconfig
+                  mountPath: /var/run/secrets/talos.dev
+          containers:
+            - name: upload
+              image: alpine:3.24.4
+              command: ["sh", "/script/upload.sh"]
+              env:
+                - name: NAME
+                  value: etcd
+                - name: AGE_RECIPIENT
+                  value: age13w6dn3erqrdslux69wyv0dkkrstjx4g9dhdnyauf4wc800u0tpjsywd9sg
+                - name: UPLOAD_URL
+                  valueFrom:
+                    secretKeyRef:
+                      name: backup-upload
+                      key: upload-url
+                - name: PING_URL
+                  valueFrom:
+                    secretKeyRef:
+                      name: backup-upload
+                      key: etcd-ping-url
+              volumeMounts:
+                - name: work
+                  mountPath: /work
+                - name: script
+                  mountPath: /script
+          volumes:
+            - name: work
+              emptyDir: {}
+            - name: script
+              configMap:
+                name: upload-script
+            - name: talosconfig
+              secret:
+                secretName: etcd-backup-talosconfig

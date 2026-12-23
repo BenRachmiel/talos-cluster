@@ -37,6 +37,13 @@ machine:
     hostDNS:
       enabled: true
       forwardKubeDNSToHost: false
+    # Lets the etcd backup CronJob (infrastructure/backups) take snapshots
+    kubernetesTalosAPIAccess:
+      enabled: true
+      allowedRoles:
+        - os:etcd:backup
+      allowedKubernetesNamespaces:
+        - backups
 
   kubelet:
     extraArgs:
