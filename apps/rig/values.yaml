@@ -34,6 +34,10 @@ preamp:
   enabled: true
   ui:
     enabled: false
+  networkPolicy:
+    # external-lockdown allows all in-cluster traffic, so only a deny rule keeps
+    # other pods off the admin port, which trusts the Remote-User header.
+    ciliumDeny: true
   config:
     collectorTokenEnabled: true
     listenbrainzEnabled: true
