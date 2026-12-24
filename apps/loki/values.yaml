@@ -55,7 +55,7 @@ loki:
           prefix: index_
           period: 24h
   limits_config:
-    retention_period: 14d
+    retention_period: 30d
     ingestion_rate_mb: 10
     ingestion_burst_size_mb: 20
   compactor:

@@ -207,6 +207,12 @@ alloy:
         // line per request, tied together by request_id.
         stage.match {
           selector = "{container=\"cilium-agent\"} |= `\"l7\":{\"type\":`"
+          // Per node. Normal traffic is about 1 line/s; a flood must not fill Loki.
+          stage.limit {
+            rate  = 20
+            burst = 2000
+            drop  = true
+          }
           stage.json {
             expressions = {
               event      = "flow.l7.type",
