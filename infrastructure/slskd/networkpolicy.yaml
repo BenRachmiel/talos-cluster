@@ -1,0 +1,35 @@
+# slskd's web/API port has no auth, so only oauth2-proxy may reach it. This has to
+# be a deny: Cilium adds up allow rules, and the cluster-wide external-lockdown
+# policy already allows everything in the cluster.
+#
+# `host` is left out so kubelet probes work. Soulseek peers are unaffected: they
+# arrive inside the tailscale tunnel, which this policy doesn't see. Tailnet clients
+# are kept out by SLSKD_HTTP_IP_ADDRESS in deployment.yaml.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: slskd-web
+  namespace: rig
+spec:
+  endpointSelector:
+    matchLabels:
+      app: slskd
+  ingressDeny:
+    - fromEndpoints:
+        # other namespaces
+        - matchExpressions:
+            - key: k8s:io.kubernetes.pod.namespace
+              operator: NotIn
+              values: [rig]
+        # other pods in this namespace
+        - matchExpressions:
+            - key: app
+              operator: NotIn
+              values: [slskd-oauth2-proxy]
+      toPorts: &webPorts
+        - ports:
+            - port: "5030"
+              protocol: TCP
+    # non-pod sources
+    - fromEntities: [remote-node, ingress, world]
+      toPorts: *webPorts

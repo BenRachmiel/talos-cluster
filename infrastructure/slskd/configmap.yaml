@@ -11,8 +11,10 @@ data:
   slskd.yml: |
     web:
       port: 5030
+      https:
+        disabled: true
       # Web/API auth is handled at the edge by oauth2-proxy + dex (SSO).
-      # In-cluster the API is reachable by rig-namespace pods (gain) only.
+      # In-cluster, networkpolicy.yaml limits the API to oauth2-proxy.
       authentication:
         disabled: true
     directories:
@@ -25,6 +27,12 @@ data:
       # Soulseek users gate access on whether you share back.
       directories:
         - /music
+      # Matched against directory paths too, so an "only audio" allowlist would
+      # exclude every folder. Dotfiles are always skipped.
+      filters:
+        - \.md$
+      cache:
+        retention: 1440 # minutes; without it shares are never re-scanned
     soulseek:
       # Inbound P2P listen port. Reached from the internet via proxy-cloud: an
       # Envoy TCP forward (VPS:50300 -> this pod's tailnet IP:50300, see

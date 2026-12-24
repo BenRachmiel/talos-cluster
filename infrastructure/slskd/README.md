@@ -19,10 +19,12 @@ umbrella Helm chart, so it can iterate without a rig-system release cycle.
 slskd has **no OIDC**. Its native web auth is therefore disabled
 (`web.authentication.disabled: true`) and the only auth boundary reachable from the
 internet is `oauth2-proxy` → dex (GitHub-org SSO), mirroring the sonarqube pattern.
-In-cluster the API is unauthenticated but only reachable by `rig`-namespace pods;
-the future gain→slskd REST integration calls the `slskd` Service directly and never
-traverses oauth2-proxy. If explicit API auth is wanted later, switch slskd to
-`web.authentication.api_keys` and add a `/api` skip-auth-route on the proxy.
+In-cluster the API is unauthenticated, and `networkpolicy.yaml` limits it to
+`oauth2-proxy`; the future gain→slskd REST integration calls the `slskd` Service
+directly, so its pod must be added there. The web port doesn't listen on the tailnet
+address; for direct access use `kubectl -n rig port-forward deploy/slskd 5030`. If
+explicit API auth is wanted later, switch slskd to `web.authentication.api_keys` and
+add a `/api` skip-auth-route on the proxy.
 
 ## Required vault keys
 
@@ -66,6 +68,10 @@ VPS hop):
   `192.168/16`) to `eth0` at a higher priority than tailscale's exit-node rules,
   so *only public* traffic uses the exit node. Cluster networking (kubelet
   probes, oauth2-proxy → slskd, future gain → slskd) stays local and symmetric.
+
+Both sidecars are native sidecars (`initContainers` with `restartPolicy: Always`),
+so slskd starts only once public traffic routes through the exit node. If
+`proxy-cloud` can't be used at pod start, slskd (web UI included) waits for it.
 
 Because the pod egresses through the exit node, it uses **public DNS**
 (`dnsConfig` → 1.1.1.1); it needs no in-cluster name resolution.

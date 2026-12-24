@@ -32,52 +32,41 @@ spec:
         nameservers:
           - 1.1.1.1
           - 1.0.0.1
-      containers:
-        - name: slskd
-          image: slskd/slskd:0.26.2
-          env:
-            - name: SLSKD_CONFIG
-              value: /config/slskd.yml
-            # App dir (db, logs, incomplete) — note this one has no SLSKD_ prefix.
-            - name: APP_DIR
-              value: /app
-          envFrom:
-            - secretRef:
-                name: slskd-soulseek
-          ports:
-            - name: http
-              containerPort: 5030
-            - name: soulseek
-              containerPort: 50300
-          volumeMounts:
-            - name: config
-              mountPath: /config
-              readOnly: true
-            - name: app
-              mountPath: /app
-            - name: music
-              mountPath: /music
-          # TCP probe rather than a guessed HTTP health path — a successful
-          # connect to the web port is a sufficient liveness/readiness signal.
-          # Works because the RFC1918 carve-out (ts-routes) keeps kubelet→pod
-          # return traffic on eth0 instead of the exit node.
-          livenessProbe:
-            tcpSocket:
-              port: http
-            initialDelaySeconds: 15
-            periodSeconds: 30
-          readinessProbe:
-            tcpSocket:
-              port: http
-            initialDelaySeconds: 10
-            periodSeconds: 15
+      # Native sidecars (restartPolicy: Always) start in order, before slskd: if slskd
+      # logs in before the tunnel is up, Soulseek advertises the home IP and peers
+      # can't reach us.
+      initContainers:
+        # Re-pin RFC1918 (node / pod-CIDR / service-CIDR) to the main table at a
+        # higher priority than tailscale's exit-node rules, so only *public*
+        # traffic leaves via the exit node. Without this, kubelet probes and
+        # oauth2-proxy->slskd replies would be misrouted out the VPS and dropped.
+        # Reconciles in a loop because a tailscale reconnect re-adds its rules.
+        - name: ts-routes
+          image: ghcr.io/tailscale/tailscale:v1.106.6 # reused: ships iproute2
+          restartPolicy: Always
+          command:
+            - /bin/sh
+            - -c
+            - |
+              set -eu
+              while true; do
+                for cidr in 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16; do
+                  ip -4 rule show | grep -q "to $cidr lookup main" \
+                    || ip -4 rule add to "$cidr" priority 5200 lookup main
+                done
+                sleep 30
+              done
+          securityContext:
+            capabilities:
+              add:
+                - NET_ADMIN
           resources:
             requests:
-              cpu: 100m
-              memory: 256Mi
+              cpu: 10m
+              memory: 16Mi
+            # No CPU limit: each wake-up is a short burst that a small quota throttles.
             limits:
-              cpu: "2"
-              memory: 1Gi
+              memory: 32Mi
 
         # --- Egress/ingress tunnel to the VPS -------------------------------
         # slskd only stops being "firewalled" (i.e. can serve uploads/seed) if
@@ -88,6 +77,7 @@ spec:
         # VPS (50300 -> this pod's tailnet IP:50300); see tofu-oci/proxy.nix.
         - name: tailscale
           image: ghcr.io/tailscale/tailscale:v1.106.6 # need not match the VPS: tailscale interoperates across versions
+          restartPolicy: Always
           env:
             - name: TS_AUTHKEY
               valueFrom:
@@ -130,6 +120,16 @@ spec:
               subPath: tailscale
             - name: dev-net-tun
               mountPath: /dev/net/tun
+          # Passes once public traffic routes through the exit node. Exec, not httpGet,
+          # so it doesn't depend on the kubelet's return path.
+          startupProbe:
+            exec:
+              command:
+                - /bin/sh
+                - -c
+                - ip -4 route get 1.1.1.1 | grep -q 'dev tailscale0'
+            periodSeconds: 2
+            failureThreshold: 60
           resources:
             requests:
               cpu: 25m
@@ -138,36 +138,65 @@ spec:
               cpu: 500m
               memory: 128Mi
 
-        # Re-pin RFC1918 (node / pod-CIDR / service-CIDR) to the main table at a
-        # higher priority than tailscale's exit-node rules, so only *public*
-        # traffic leaves via the exit node. Without this, kubelet probes and
-        # oauth2-proxy->slskd replies would be misrouted out the VPS and dropped.
-        # Reconciles in a loop because a tailscale reconnect re-adds its rules.
-        - name: ts-routes
-          image: ghcr.io/tailscale/tailscale:v1.106.6 # reused: ships iproute2
-          command:
-            - /bin/sh
-            - -c
-            - |
-              set -eu
-              while true; do
-                for cidr in 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16; do
-                  ip -4 rule show | grep -q "to $cidr lookup main" \
-                    || ip -4 rule add to "$cidr" priority 5200 lookup main
-                done
-                sleep 30
-              done
-          securityContext:
-            capabilities:
-              add:
-                - NET_ADMIN
+      containers:
+        - name: slskd
+          image: slskd/slskd:0.26.2
+          env:
+            - name: SLSKD_CONFIG
+              value: /config/slskd.yml
+            # App dir (db, logs, incomplete) — note this one has no SLSKD_ prefix.
+            - name: APP_DIR
+              value: /app
+            # The web port has no auth, so don't listen on the tailnet address.
+            # 127.0.0.1 is for kubectl port-forward.
+            - name: POD_IP
+              valueFrom:
+                fieldRef:
+                  fieldPath: status.podIP
+            - name: SLSKD_HTTP_IP_ADDRESS
+              value: "$(POD_IP),127.0.0.1"
+          envFrom:
+            - secretRef:
+                name: slskd-soulseek
+          ports:
+            - name: http
+              containerPort: 5030
+            - name: soulseek
+              containerPort: 50300
+          volumeMounts:
+            - name: config
+              mountPath: /config
+              readOnly: true
+            - name: app
+              mountPath: /app
+            # Only the downloads dir is writable; the curated library is read-only.
+            - name: music
+              mountPath: /music
+              readOnly: true
+            - name: music
+              mountPath: /music/_slskd
+              subPath: _slskd
+          # TCP probe rather than a guessed HTTP health path — a successful
+          # connect to the web port is a sufficient liveness/readiness signal.
+          # Works because the RFC1918 carve-out (ts-routes) keeps kubelet→pod
+          # return traffic on eth0 instead of the exit node.
+          livenessProbe:
+            tcpSocket:
+              port: http
+            initialDelaySeconds: 15
+            periodSeconds: 30
+          readinessProbe:
+            tcpSocket:
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 15
           resources:
             requests:
-              cpu: 10m
-              memory: 16Mi
+              cpu: 100m
+              memory: 256Mi
             limits:
-              cpu: 50m
-              memory: 32Mi
+              cpu: "2"
+              memory: 1Gi
       volumes:
         - name: config
           configMap:
