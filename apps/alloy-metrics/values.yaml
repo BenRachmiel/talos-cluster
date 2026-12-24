@@ -405,6 +405,58 @@ alloy:
         }
       }
 
+      // slskd — not annotation-based: it also exports node_* and process_*
+      // series, which would be counted in the node dashboards
+      discovery.kubernetes "slskd" {
+        role = "pod"
+        namespaces {
+          names = ["rig"]
+        }
+        selectors {
+          role  = "pod"
+          label = "app=slskd"
+        }
+      }
+
+      discovery.relabel "slskd" {
+        targets = discovery.kubernetes.slskd.targets
+        // One target per pod, not one per container port
+        rule {
+          source_labels = ["__meta_kubernetes_pod_container_port_name"]
+          regex         = "http"
+          action        = "keep"
+        }
+        rule {
+          target_label = "job"
+          replacement  = "slskd"
+        }
+        rule {
+          source_labels = ["__meta_kubernetes_namespace"]
+          target_label  = "namespace"
+        }
+        rule {
+          source_labels = ["__meta_kubernetes_pod_name"]
+          target_label  = "pod"
+        }
+      }
+
+      prometheus.scrape "slskd" {
+        targets    = discovery.relabel.slskd.output
+        forward_to = [prometheus.relabel.slskd.receiver]
+        clustering {
+          enabled = true
+        }
+      }
+
+      prometheus.relabel "slskd" {
+        forward_to = [prometheus.remote_write.victoriametrics.receiver]
+        rule {
+          source_labels = ["__name__"]
+          regex         = "slskd_.+"
+          action        = "keep"
+        }
+      }
+
       // Remote write to VictoriaMetrics
       // Ceph mgr exporter on the Proxmox nodes. Only the active mgr returns
       // series; standbys answer empty, so all three are listed for failover.

@@ -1,6 +1,7 @@
-# slskd's web/API port has no auth, so only oauth2-proxy may reach it. This has to
-# be a deny: Cilium adds up allow rules, and the cluster-wide external-lockdown
-# policy already allows everything in the cluster.
+# slskd's web/API port has no auth, so only oauth2-proxy and the metrics scraper
+# (alloy-metrics) may reach it. This has to be a deny: Cilium adds up allow rules,
+# and the cluster-wide external-lockdown policy already allows everything in the
+# cluster.
 #
 # `host` is left out so kubelet probes work. Soulseek peers are unaffected: they
 # arrive inside the tailscale tunnel, which this policy doesn't see. Tailnet clients
@@ -20,7 +21,15 @@ spec:
         - matchExpressions:
             - key: k8s:io.kubernetes.pod.namespace
               operator: NotIn
-              values: [rig]
+              values: [rig, monitoring]
+        # other pods in monitoring
+        - matchExpressions:
+            - key: k8s:io.kubernetes.pod.namespace
+              operator: In
+              values: [monitoring]
+            - key: app.kubernetes.io/instance
+              operator: NotIn
+              values: [alloy-metrics]
         # other pods in this namespace
         - matchExpressions:
             - key: app

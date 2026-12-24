@@ -20,11 +20,17 @@ slskd has **no OIDC**. Its native web auth is therefore disabled
 (`web.authentication.disabled: true`) and the only auth boundary reachable from the
 internet is `oauth2-proxy` → dex (GitHub-org SSO), mirroring the sonarqube pattern.
 In-cluster the API is unauthenticated, and `networkpolicy.yaml` limits it to
-`oauth2-proxy`; the future gain→slskd REST integration calls the `slskd` Service
-directly, so its pod must be added there. The web port doesn't listen on the tailnet
-address; for direct access use `kubectl -n rig port-forward deploy/slskd 5030`. If
-explicit API auth is wanted later, switch slskd to `web.authentication.api_keys` and
+`oauth2-proxy` and `alloy-metrics` (the metrics scraper); the future gain→slskd REST
+integration calls the `slskd` Service directly, so its pod must be added there. The
+web port doesn't listen on the tailnet address; for direct access use
+`kubectl -n rig port-forward deploy/slskd 5030`. If explicit API auth is wanted later, switch slskd to `web.authentication.api_keys` and
 add a `/api` skip-auth-route on the proxy.
+
+## Metrics
+
+`/metrics` is on the web port, scraped by a dedicated job in
+`apps/alloy-metrics/values.yaml` that keeps only `slskd_*`. Dashboard: `slskd` in
+Grafana (`infrastructure/monitoring/dashboards/slskd.yaml`).
 
 ## Required vault keys
 
