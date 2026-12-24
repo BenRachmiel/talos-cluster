@@ -1,5 +1,5 @@
-# benrachmiel.org is not behind Cloudflare; the edge Envoy (proxy-cloud) passes
-# the SNI through to main-gateway, which terminates TLS.
+# benrachmiel.org, Cloudflare-proxied; the edge Envoy (proxy-cloud) passes the SNI
+# through to main-gateway, which terminates TLS.
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:
