@@ -220,9 +220,9 @@ alloy:
               url        = "flow.l7.http.url",
               status     = "flow.l7.http.code",
               latency_ns = "flow.l7.latency_ns",
-              source_ip  = "flow.IP.source",
-              source_ns  = "flow.source.namespace",
-              dest_ns    = "flow.destination.namespace",
+              // The gateway's end has no namespace; its address is the client's.
+              backend    = "flow.source.namespace || flow.destination.namespace",
+              client     = "[flow][?l7.type=='REQUEST'].IP.source | [0]",
             }
           }
           stage.regex {
@@ -237,15 +237,6 @@ alloy:
           }
           stage.regex {
             expression = `(?i)"key":"x-request-id","value":"(?P<request_id>[^"]*)"`
-          }
-          // A response flows from the app back to the gateway.
-          stage.template {
-            source   = "backend"
-            template = "{{ if eq .event \"RESPONSE\" }}{{ .source_ns }}{{ else }}{{ .dest_ns }}{{ end }}"
-          }
-          stage.template {
-            source   = "client"
-            template = "{{ if eq .event \"REQUEST\" }}{{ .source_ip }}{{ end }}"
           }
           stage.static_labels {
             values = { log_type = "hubble_http" }
