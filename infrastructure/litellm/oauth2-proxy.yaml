@@ -1,0 +1,77 @@
+# Puts dex SSO in front of everything on LiteLLM except /v1 (httproute.yaml): the admin
+# UI and the key, user and team management API. LiteLLM's own login still applies
+# behind it. Mirrors the slskd oauth2-proxy.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: litellm-oauth2-proxy
+  namespace: litellm
+  labels:
+    app: litellm-oauth2-proxy
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: litellm-oauth2-proxy
+  template:
+    metadata:
+      labels:
+        app: litellm-oauth2-proxy
+    spec:
+      containers:
+        - name: oauth2-proxy
+          image: quay.io/oauth2-proxy/oauth2-proxy:v7.15.6
+          args:
+            - --provider=oidc
+            - --oidc-issuer-url=https://dex.k8s.benrachmiel.org
+            - --client-id=litellm
+            - --redirect-url=https://litellm.k8s.benrachmiel.org/oauth2/callback
+            - --upstream=http://litellm.litellm.svc:4000
+            - --http-address=0.0.0.0:4180
+            - --cookie-name=_oauth2_proxy_litellm
+            - --email-domain=*
+            - --skip-provider-button=true
+            # The UI sends its own Authorization header, which must arrive untouched
+            - --pass-basic-auth=false
+          envFrom:
+            - secretRef:
+                name: litellm-oauth-secrets
+          ports:
+            - name: http
+              containerPort: 4180
+              protocol: TCP
+          livenessProbe:
+            httpGet:
+              path: /ping
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          readinessProbe:
+            httpGet:
+              path: /ready
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 25m
+              memory: 64Mi
+            limits:
+              cpu: 100m
+              memory: 128Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: litellm-oauth2-proxy
+  namespace: litellm
+  labels:
+    app: litellm-oauth2-proxy
+spec:
+  selector:
+    app: litellm-oauth2-proxy
+  ports:
+    - name: http
+      port: 4180
+      targetPort: http
+      protocol: TCP

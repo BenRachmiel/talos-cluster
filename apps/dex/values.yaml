@@ -45,6 +45,11 @@ config:
       secretEnv: HUBBLE_CLIENT_SECRET
       redirectURIs:
         - https://hubble.k8s.benrachmiel.org/oauth2/callback
+    - id: litellm
+      name: LiteLLM
+      secretEnv: LITELLM_CLIENT_SECRET
+      redirectURIs:
+        - https://litellm.k8s.benrachmiel.org/oauth2/callback
     - id: music-downloader
       name: Music Downloader
       secretEnv: MUSIC_DOWNLOADER_CLIENT_SECRET

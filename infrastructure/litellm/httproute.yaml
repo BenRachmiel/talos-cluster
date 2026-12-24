@@ -1,7 +1,6 @@
-# Public front door. Both the API (/v1/...) and the admin UI (/ui) are served
-# here. Auth is enforced by LiteLLM itself: every /v1 request needs a bearer
-# virtual key, and /ui needs the admin login. This is the ONLY GPU-adjacent
-# route exposed externally — vLLM has no public route.
+# Public front door. /v1 goes straight to LiteLLM, which wants a bearer virtual key on
+# every request. Everything else (the admin UI and the management API) goes through dex
+# first. This is the ONLY GPU-adjacent route exposed externally — vLLM has no public route.
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:
@@ -15,6 +14,13 @@ spec:
   hostnames:
     - "litellm.k8s.benrachmiel.org"
   rules:
-    - backendRefs:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /v1
+      backendRefs:
         - name: litellm
           port: 4000
+    - backendRefs:
+        - name: litellm-oauth2-proxy
+          port: 4180
