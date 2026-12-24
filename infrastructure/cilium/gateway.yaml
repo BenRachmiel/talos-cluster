@@ -8,10 +8,14 @@ metadata:
   name: main-gateway
   namespace: kube-system
   annotations:
-    io.cilium/lb-ipam-ips: "192.168.2.200"
     cert-manager.io/cluster-issuer: letsencrypt-prod
 spec:
   gatewayClassName: cilium
+  # Copied onto the generated LoadBalancer Service; metadata.annotations is not.
+  # The edge (proxy-cloud) forwards to this IP.
+  infrastructure:
+    annotations:
+      io.cilium/lb-ipam-ips: "192.168.2.200"
   listeners:
     - name: http
       protocol: HTTP
