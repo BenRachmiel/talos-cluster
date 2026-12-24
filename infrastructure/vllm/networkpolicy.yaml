@@ -1,0 +1,36 @@
+# vLLM has no auth, so only the LiteLLM gateway may reach it. This has to be a deny:
+# Cilium adds up allow rules, and the cluster-wide external-lockdown policy already
+# allows everything in the cluster.
+#
+# `host` is left out so kubelet probes work.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: vllm-api
+  namespace: vllm
+spec:
+  endpointSelector:
+    matchLabels:
+      app: vllm
+  ingressDeny:
+    - fromEndpoints:
+        # other namespaces
+        - matchExpressions:
+            - key: k8s:io.kubernetes.pod.namespace
+              operator: NotIn
+              values: [litellm]
+        # other pods in litellm, such as its database
+        - matchExpressions:
+            - key: k8s:io.kubernetes.pod.namespace
+              operator: In
+              values: [litellm]
+            - key: app
+              operator: NotIn
+              values: [litellm]
+      toPorts: &apiPorts
+        - ports:
+            - port: "8000"
+              protocol: TCP
+    # non-pod sources
+    - fromEntities: [remote-node, ingress, world]
+      toPorts: *apiPorts

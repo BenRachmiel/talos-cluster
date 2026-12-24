@@ -39,9 +39,9 @@ Create an `HF_TOKEN` secret (via external-secrets, matching the pattern in
 
 ## Access
 
-**Internal-only — there is no public HTTPRoute.** vLLM is reachable in-cluster at
-`http://vllm.vllm.svc.cluster.local:8000/v1` and is fronted by the authenticated
-LiteLLM gateway (`infrastructure/litellm/`), which holds the API keys and is the
+**Internal-only — there is no public HTTPRoute.** vLLM has no auth of its own, so
+`networkpolicy.yaml` lets only the LiteLLM gateway (`infrastructure/litellm/`) reach
+`http://vllm.vllm.svc.cluster.local:8000/v1`. LiteLLM holds the API keys and is the
 only externally exposed endpoint. Do not add a public route here; add virtual
 keys in LiteLLM instead.
 
