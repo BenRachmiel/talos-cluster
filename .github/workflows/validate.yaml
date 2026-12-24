@@ -1,0 +1,41 @@
+# Renders every chart in apps/ the way ArgoCD does, then checks the result and the
+# raw manifests against the Kubernetes and CRD schemas. ArgoCD applies main on its
+# own, so this only blocks a bad deploy if main requires the check.
+name: validate
+on: push
+permissions:
+  contents: read
+env:
+  KUBE_VERSION: 1.36.8
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - name: Render charts
+        run: |
+          mkdir rendered
+          for config in apps/*/config.yaml; do
+            field() { yq -e ".$1" "$config"; }
+            name=$(field name) repo=$(field repoURL) chart=$(field chart)
+            version=$(field chartVersion) namespace=$(field targetNamespace)
+            case $repo in
+              http*) source=("$chart" --repo "$repo") ;;
+              *) source=("oci://$repo/$chart") ;;
+            esac
+            echo "$name $version"
+            helm template "$name" "${source[@]}" --version "$version" \
+              --namespace "$namespace" --kube-version "$KUBE_VERSION" --include-crds \
+              --values "apps/$name/values.yaml" > "rendered/$name.yaml"
+          done
+      - name: Validate manifests
+        uses: docker://ghcr.io/yannh/kubeconform:v0.8.0
+        with:
+          args: >-
+            -strict -summary
+            -kubernetes-version ${{ env.KUBE_VERSION }}
+            -skip CustomResourceDefinition
+            -schema-location default
+            -schema-location https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json
+            argocd infrastructure rendered
