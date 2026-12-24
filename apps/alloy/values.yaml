@@ -202,6 +202,65 @@ alloy:
             level = "",
           }
         }
+
+        // HTTP flows exported by Hubble (apps/cilium): a REQUEST and a RESPONSE
+        // line per request, tied together by request_id.
+        stage.match {
+          selector = "{container=\"cilium-agent\"} |= `\"l7\":{\"type\":`"
+          stage.json {
+            expressions = {
+              event      = "flow.l7.type",
+              method     = "flow.l7.http.method",
+              url        = "flow.l7.http.url",
+              status     = "flow.l7.http.code",
+              latency_ns = "flow.l7.latency_ns",
+              source_ip  = "flow.IP.source",
+              source_ns  = "flow.source.namespace",
+              dest_ns    = "flow.destination.namespace",
+            }
+          }
+          stage.regex {
+            source     = "url"
+            expression = `^[a-z]+://(?P<site>[^/:]+)(:\d+)?(?P<path>/.*)?$`
+          }
+          stage.regex {
+            expression = `(?i)"key":"user-agent","value":"(?P<user_agent>[^"]*)"`
+          }
+          stage.regex {
+            expression = `(?i)"key":"x-forwarded-for","value":"(?P<forwarded_for>[^"]*)"`
+          }
+          stage.regex {
+            expression = `(?i)"key":"x-request-id","value":"(?P<request_id>[^"]*)"`
+          }
+          // A response flows from the app back to the gateway.
+          stage.template {
+            source   = "backend"
+            template = "{{ if eq .event \"RESPONSE\" }}{{ .source_ns }}{{ else }}{{ .dest_ns }}{{ end }}"
+          }
+          stage.template {
+            source   = "client"
+            template = "{{ if eq .event \"REQUEST\" }}{{ .source_ip }}{{ end }}"
+          }
+          stage.static_labels {
+            values = { log_type = "hubble_http" }
+          }
+          // Not labels: hosts, paths and agents are chosen by the visitor.
+          stage.structured_metadata {
+            values = {
+              event         = "",
+              backend       = "",
+              site          = "",
+              method        = "",
+              path          = "",
+              status        = "",
+              latency_ns    = "",
+              client        = "",
+              forwarded_for = "",
+              user_agent    = "",
+              request_id    = "",
+            }
+          }
+        }
         forward_to = [loki.write.loki.receiver]
       }
 

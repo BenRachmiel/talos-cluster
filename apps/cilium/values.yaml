@@ -78,7 +78,42 @@ hubble:
       - flow
       - port-distribution
       - icmp
-      - httpV2:exemplars=true;labelsContext=source_ip,source_namespace,source_workload,destination_ip,destination_namespace,destination_workload,traffic_direction
+      # No source_ip: one series per visitor address would be far too many.
+      - httpV2:exemplars=true;labelsContext=source_namespace,source_workload,destination_ip,destination_namespace,destination_workload,traffic_direction
+
+  # Applies to the UI and CLI too. Headers not listed keep only their name, so
+  # cookies and tokens never reach Loki.
+  redact:
+    enabled: true
+    http:
+      urlQuery: true
+      headers:
+        allow:
+          - user-agent
+          - x-forwarded-for
+          - x-request-id
+  # Gateway requests to the agent's stdout, picked up by Alloy as pod logs.
+  export:
+    static:
+      enabled: true
+      filePath: stdout
+      allowList:
+        - '{"protocol":["http"]}'
+      # Log shipping from the edge would otherwise log itself.
+      denyList:
+        - '{"source_pod":["monitoring/loki-gateway"]}'
+        - '{"destination_pod":["monitoring/loki-gateway"]}'
+      fieldMask:
+        - time
+        - IP
+        - source.namespace
+        - source.pod_name
+        - destination.namespace
+        - destination.pod_name
+        - l7
+
+# Agents only read their config at startup
+rollOutCiliumPods: true
 
 # Agent metrics on :9962, scraped by Alloy
 prometheus:
