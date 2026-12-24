@@ -83,12 +83,17 @@ grafana:
     auth:
       disable_login_form: true
   envFromSecret: grafana-oidc-secret
-  additionalDataSources:
-    - name: Loki
-      type: loki
-      url: http://loki-gateway.monitoring.svc:80
-      access: proxy
-      isDefault: false
+  # Mounted as a file, so it is there when Grafana starts. The chart's own
+  # datasources go through a sidecar whose reload call needs the admin password.
+  datasources:
+    loki.yaml:
+      apiVersion: 1
+      datasources:
+        - name: Loki
+          type: loki
+          uid: Loki
+          url: http://loki-gateway.monitoring.svc:80
+          access: proxy
 
 # --- VM Operator — use cert-manager for webhook TLS ---
 victoria-metrics-operator:
