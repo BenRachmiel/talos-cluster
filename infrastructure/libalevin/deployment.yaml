@@ -19,20 +19,19 @@ spec:
       containers:
         - name: libalevin
           # SHA-pinned tag is immutable, so IfNotPresent + pin the tag to roll.
-          image: ghcr.io/benrachmiel/libalevin-site:sha-ea241dc
+          image: ghcr.io/benrachmiel/libalevin-site:sha-09f4287
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8080
-          # Single static page — probe the root.
           readinessProbe:
             httpGet:
-              path: /
+              path: /healthz
               port: 8080
             initialDelaySeconds: 3
             periodSeconds: 10
           livenessProbe:
             httpGet:
-              path: /
+              path: /healthz
               port: 8080
             initialDelaySeconds: 5
             periodSeconds: 20
