@@ -52,7 +52,7 @@ data:
           "id": 2,
           "type": "stat",
           "title": "Bot requests",
-          "description": "GitLab requests from clients whose user agent names a bot, scanner or script. Bots posing as browsers are not counted.",
+          "description": "GitLab requests from clients whose user agent names a bot, scanner or script. CI job traffic is left out. Bots posing as browsers are not counted.",
           "datasource": {
             "type": "loki",
             "uid": "${datasource}"
@@ -100,7 +100,7 @@ data:
                 "type": "loki",
                 "uid": "${datasource}"
               },
-              "expr": "sum(count_over_time({unit=\"gitlab-workhorse.service\"} | pattern `<_> <ip> - - [<_>] \"<method> <path> <_>\" <status> <_> \"<_>\" \"<ua>\" <_>` | ua=~\"(?i).*(bot|crawl|spider|scan|python-requests|curl/|wget|zgrab|httpfast|nemesiis|headless).*\" [$__range]))",
+              "expr": "sum(count_over_time({unit=\"gitlab-workhorse.service\"} | pattern `<_> <ip> - - [<_>] \"<method> <path> <_>\" <status> <_> \"<_>\" \"<ua>\" <_>` | path!~\"/api/v4/jobs/.*\" | ua=~\"(?i).*(bot|crawl|spider|scan|python-requests|curl/|wget|zgrab|go-http|httpfast|nemesiis|headless).*\" [$__range]))",
               "refId": "A",
               "queryType": "instant"
             }
@@ -158,7 +158,7 @@ data:
                 "type": "loki",
                 "uid": "${datasource}"
               },
-              "expr": "sum(count_over_time({unit=\"gitlab-workhorse.service\"} | pattern `<_> <ip> - - [<_>] \"<method> <path> <_>\" <status> <_> \"<_>\" \"<ua>\" <_>` | path=~\"(?i)/(.*/)?(\\\\.env|\\\\.git/|\\\\.aws|\\\\.ssh|wp-|cgi-bin|phpmyadmin|actuator|config/(secrets|database)|[^/]*\\\\.(php|aspx?|jsp)).*\" | path!~\".*/-/.*\" [$__range]))",
+              "expr": "sum(count_over_time({unit=\"gitlab-workhorse.service\"} | pattern `<_> <ip> - - [<_>] \"<method> <path> <_>\" <status> <_> \"<_>\" \"<ua>\" <_>` | path=~\"(?i)/(.*/)?(\\\\.env|\\\\.git/|\\\\.aws|\\\\.ssh|wp-|cgi-bin|phpmyadmin|actuator|config/(secrets|database)|[^/]*\\\\.(php|aspx?|jsp)|\\\\.npmrc|\\\\.vscode|config\\\\.xml|secrets\\\\.json|docker-compose\\\\.yml|[^/]+\\\\.(sql|zip|tar\\\\.gz|tfstate|key|pem)).*\" | path!~\"(.*/-/|/api/|/uploads/|/assets/).*\" [$__range]))",
               "refId": "A",
               "queryType": "instant"
             }
@@ -220,7 +220,7 @@ data:
                 "type": "loki",
                 "uid": "${datasource}"
               },
-              "expr": "sum(count_over_time({unit=\"gitlab-workhorse.service\"} | pattern `<_> <ip> - - [<_>] \"<method> <path> <_>\" <status> <_> \"<_>\" \"<ua>\" <_>` | path=~\"(?i)/(.*/)?(\\\\.env|\\\\.git/|\\\\.aws|\\\\.ssh|wp-|cgi-bin|phpmyadmin|actuator|config/(secrets|database)|[^/]*\\\\.(php|aspx?|jsp)).*\" | path!~\".*/-/.*\" | status=~\"2..\" [$__range]))",
+              "expr": "sum(count_over_time({unit=\"gitlab-workhorse.service\"} | pattern `<_> <ip> - - [<_>] \"<method> <path> <_>\" <status> <_> \"<_>\" \"<ua>\" <_>` | path=~\"(?i)/(.*/)?(\\\\.env|\\\\.git/|\\\\.aws|\\\\.ssh|wp-|cgi-bin|phpmyadmin|actuator|config/(secrets|database)|[^/]*\\\\.(php|aspx?|jsp)|\\\\.npmrc|\\\\.vscode|config\\\\.xml|secrets\\\\.json|docker-compose\\\\.yml|[^/]+\\\\.(sql|zip|tar\\\\.gz|tfstate|key|pem)).*\" | path!~\"(.*/-/|/api/|/uploads/|/assets/).*\" | status=~\"2..\" [$__range]))",
               "refId": "A",
               "queryType": "instant"
             }
@@ -526,7 +526,7 @@ data:
                 "type": "loki",
                 "uid": "${datasource}"
               },
-              "expr": "sum(count_over_time({unit=\"gitlab-workhorse.service\"} | pattern `<_> <ip> - - [<_>] \"<method> <path> <_>\" <status> <_> \"<_>\" \"<ua>\" <_>` | path=~\"(?i)/(.*/)?(\\\\.env|\\\\.git/|\\\\.aws|\\\\.ssh|wp-|cgi-bin|phpmyadmin|actuator|config/(secrets|database)|[^/]*\\\\.(php|aspx?|jsp)).*\" | path!~\".*/-/.*\" [$__auto]))",
+              "expr": "sum(count_over_time({unit=\"gitlab-workhorse.service\"} | pattern `<_> <ip> - - [<_>] \"<method> <path> <_>\" <status> <_> \"<_>\" \"<ua>\" <_>` | path=~\"(?i)/(.*/)?(\\\\.env|\\\\.git/|\\\\.aws|\\\\.ssh|wp-|cgi-bin|phpmyadmin|actuator|config/(secrets|database)|[^/]*\\\\.(php|aspx?|jsp)|\\\\.npmrc|\\\\.vscode|config\\\\.xml|secrets\\\\.json|docker-compose\\\\.yml|[^/]+\\\\.(sql|zip|tar\\\\.gz|tfstate|key|pem)).*\" | path!~\"(.*/-/|/api/|/uploads/|/assets/).*\" [$__auto]))",
               "refId": "A",
               "queryType": "range",
               "legendFormat": "Probes"
@@ -618,7 +618,7 @@ data:
                 "type": "loki",
                 "uid": "${datasource}"
               },
-              "expr": "topk(15, sum by (ua) (count_over_time({unit=\"gitlab-workhorse.service\"} | pattern `<_> <ip> - - [<_>] \"<method> <path> <_>\" <status> <_> \"<_>\" \"<ua>\" <_>` | ua=~\"(?i).*(bot|crawl|spider|scan|python-requests|curl/|wget|zgrab|httpfast|nemesiis|headless).*\" | label_format ua=`{{regexReplaceAll \".*compatible; *\" .ua \"\"}}` [$__range])))",
+              "expr": "topk(15, sum by (ua) (count_over_time({unit=\"gitlab-workhorse.service\"} | pattern `<_> <ip> - - [<_>] \"<method> <path> <_>\" <status> <_> \"<_>\" \"<ua>\" <_>` | path!~\"/api/v4/jobs/.*\" | ua=~\"(?i).*(bot|crawl|spider|scan|python-requests|curl/|wget|zgrab|go-http|httpfast|nemesiis|headless).*\" | label_format ua=`{{regexReplaceAll \".*compatible; *\" .ua \"\"}}` [$__range])))",
               "refId": "A",
               "queryType": "instant"
             }
@@ -709,7 +709,7 @@ data:
                 "type": "loki",
                 "uid": "${datasource}"
               },
-              "expr": "topk(15, sum by (ip) (count_over_time({unit=\"gitlab-workhorse.service\"} | pattern `<_> <ip> - - [<_>] \"<method> <path> <_>\" <status> <_> \"<_>\" \"<ua>\" <_>` | path=~\"(?i)/(.*/)?(\\\\.env|\\\\.git/|\\\\.aws|\\\\.ssh|wp-|cgi-bin|phpmyadmin|actuator|config/(secrets|database)|[^/]*\\\\.(php|aspx?|jsp)).*\" | path!~\".*/-/.*\" [$__range])))",
+              "expr": "topk(15, sum by (ip) (count_over_time({unit=\"gitlab-workhorse.service\"} | pattern `<_> <ip> - - [<_>] \"<method> <path> <_>\" <status> <_> \"<_>\" \"<ua>\" <_>` | path=~\"(?i)/(.*/)?(\\\\.env|\\\\.git/|\\\\.aws|\\\\.ssh|wp-|cgi-bin|phpmyadmin|actuator|config/(secrets|database)|[^/]*\\\\.(php|aspx?|jsp)|\\\\.npmrc|\\\\.vscode|config\\\\.xml|secrets\\\\.json|docker-compose\\\\.yml|[^/]+\\\\.(sql|zip|tar\\\\.gz|tfstate|key|pem)).*\" | path!~\"(.*/-/|/api/|/uploads/|/assets/).*\" [$__range])))",
               "refId": "A",
               "queryType": "instant"
             }
@@ -800,7 +800,7 @@ data:
                 "type": "loki",
                 "uid": "${datasource}"
               },
-              "expr": "topk(15, sum by (path) (count_over_time({unit=\"gitlab-workhorse.service\"} | pattern `<_> <ip> - - [<_>] \"<method> <path> <_>\" <status> <_> \"<_>\" \"<ua>\" <_>` | path=~\"(?i)/(.*/)?(\\\\.env|\\\\.git/|\\\\.aws|\\\\.ssh|wp-|cgi-bin|phpmyadmin|actuator|config/(secrets|database)|[^/]*\\\\.(php|aspx?|jsp)).*\" | path!~\".*/-/.*\" [$__range])))",
+              "expr": "topk(15, sum by (path) (count_over_time({unit=\"gitlab-workhorse.service\"} | pattern `<_> <ip> - - [<_>] \"<method> <path> <_>\" <status> <_> \"<_>\" \"<ua>\" <_>` | path=~\"(?i)/(.*/)?(\\\\.env|\\\\.git/|\\\\.aws|\\\\.ssh|wp-|cgi-bin|phpmyadmin|actuator|config/(secrets|database)|[^/]*\\\\.(php|aspx?|jsp)|\\\\.npmrc|\\\\.vscode|config\\\\.xml|secrets\\\\.json|docker-compose\\\\.yml|[^/]+\\\\.(sql|zip|tar\\\\.gz|tfstate|key|pem)).*\" | path!~\"(.*/-/|/api/|/uploads/|/assets/).*\" [$__range])))",
               "refId": "A",
               "queryType": "instant"
             }
@@ -1397,7 +1397,7 @@ data:
                 "type": "loki",
                 "uid": "${datasource}"
               },
-              "expr": "{unit=\"gitlab-workhorse.service\"} | pattern `<_> <ip> - - [<_>] \"<method> <path> <_>\" <status> <_> \"<_>\" \"<ua>\" <_>` | path=~\"(?i)/(.*/)?(\\\\.env|\\\\.git/|\\\\.aws|\\\\.ssh|wp-|cgi-bin|phpmyadmin|actuator|config/(secrets|database)|[^/]*\\\\.(php|aspx?|jsp)).*\" | path!~\".*/-/.*\"",
+              "expr": "{unit=\"gitlab-workhorse.service\"} | pattern `<_> <ip> - - [<_>] \"<method> <path> <_>\" <status> <_> \"<_>\" \"<ua>\" <_>` | path=~\"(?i)/(.*/)?(\\\\.env|\\\\.git/|\\\\.aws|\\\\.ssh|wp-|cgi-bin|phpmyadmin|actuator|config/(secrets|database)|[^/]*\\\\.(php|aspx?|jsp)|\\\\.npmrc|\\\\.vscode|config\\\\.xml|secrets\\\\.json|docker-compose\\\\.yml|[^/]+\\\\.(sql|zip|tar\\\\.gz|tfstate|key|pem)).*\" | path!~\"(.*/-/|/api/|/uploads/|/assets/).*\"",
               "refId": "A",
               "queryType": "range",
               "maxLines": 100
