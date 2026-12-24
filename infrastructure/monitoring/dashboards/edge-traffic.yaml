@@ -31,6 +31,17 @@ data:
             "label": "Datasource",
             "current": {},
             "hide": 0
+          },
+          {
+            "name": "site",
+            "type": "textbox",
+            "label": "Site (regex)",
+            "query": ".*",
+            "current": {
+              "text": ".*",
+              "value": ".*"
+            },
+            "hide": 0
           }
         ]
       },
@@ -401,13 +412,1518 @@ data:
           ]
         },
         {
-          "id": 8,
+          "id": 102,
+          "type": "row",
+          "title": "Signed in",
+          "collapsed": false,
+          "gridPos": {
+            "x": 0,
+            "y": 5,
+            "w": 24,
+            "h": 1
+          },
+          "panels": []
+        },
+        {
+          "id": 103,
+          "type": "geomap",
+          "title": "Where signed-in people connect from",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 6,
+            "w": 13,
+            "h": 11
+          },
+          "description": "Successful SSH logins, plus GitLab requests that only work when signed in. City is approximate. Sign-ins to the k8s apps are not included: the edge cannot see inside them.",
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "fixed",
+                "fixedColor": "green"
+              },
+              "unit": "short",
+              "decimals": 0
+            },
+            "overrides": []
+          },
+          "transformations": [
+            {
+              "id": "organize",
+              "options": {
+                "excludeByName": {
+                  "Time": true
+                },
+                "indexByName": {
+                  "lat": 0,
+                  "lon": 1,
+                  "city": 2,
+                  "country": 3,
+                  "Value #A": 4
+                },
+                "renameByName": {
+                  "lat": "lat",
+                  "lon": "lon",
+                  "city": "City",
+                  "country": "Country",
+                  "Value #A": "Count"
+                }
+              }
+            }
+          ],
+          "targets": [
+            {
+              "datasource": {
+                "type": "loki",
+                "uid": "${datasource}"
+              },
+              "expr": "sum by (lat, lon, city, country) (count_over_time({unit=~\"sshd.service|gitlab-workhorse.service\"} |~ `^Accepted |\"(GET|POST) (/api/v4/user_counts|/api/v4/user|[^ ]+/git-receive-pack)([?][^ ]*)? HTTP/[0-9.]+\" 200 ` | country_code!=\"\" | label_format how=`{{ if eq .unit \"sshd.service\" }}SSH{{ else }}GitLab{{ end }}` [$__range]))",
+              "refId": "A",
+              "queryType": "instant"
+            }
+          ],
+          "options": {
+            "view": {
+              "id": "fit",
+              "allLayers": true,
+              "zoom": 7,
+              "padding": 15,
+              "lat": 0,
+              "lon": 0
+            },
+            "controls": {
+              "showZoom": true,
+              "mouseWheelZoom": false,
+              "showAttribution": true,
+              "showScale": false,
+              "showMeasure": false,
+              "showDebug": false
+            },
+            "tooltip": {
+              "mode": "details"
+            },
+            "basemap": {
+              "type": "default",
+              "name": "Basemap",
+              "config": {}
+            },
+            "layers": [
+              {
+                "type": "markers",
+                "name": "Sources",
+                "tooltip": true,
+                "location": {
+                  "mode": "coords",
+                  "latitude": "lat",
+                  "longitude": "lon"
+                },
+                "config": {
+                  "showLegend": false,
+                  "style": {
+                    "color": {
+                      "fixed": "green"
+                    },
+                    "opacity": 0.55,
+                    "size": {
+                      "field": "Count",
+                      "fixed": 6,
+                      "min": 4,
+                      "max": 22
+                    },
+                    "symbol": {
+                      "mode": "fixed",
+                      "fixed": "img/icons/marker/circle.svg"
+                    },
+                    "rotation": {
+                      "fixed": 0,
+                      "mode": "mod",
+                      "min": -360,
+                      "max": 360
+                    },
+                    "symbolAlign": {
+                      "horizontal": "center",
+                      "vertical": "center"
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": 104,
+          "type": "table",
+          "title": "Signed-in clients",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "gridPos": {
+            "x": 13,
+            "y": 6,
+            "w": 11,
+            "h": 11
+          },
+          "fieldConfig": {
+            "defaults": {
+              "custom": {
+                "align": "auto"
+              },
+              "color": {
+                "mode": "fixed",
+                "fixedColor": "blue"
+              }
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Count"
+                },
+                "properties": [
+                  {
+                    "id": "custom.width",
+                    "value": 110
+                  },
+                  {
+                    "id": "custom.cellOptions",
+                    "value": {
+                      "type": "gauge",
+                      "mode": "basic",
+                      "valueDisplayMode": "text"
+                    }
+                  },
+                  {
+                    "id": "min",
+                    "value": 0
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Via"
+                },
+                "properties": [
+                  {
+                    "id": "custom.width",
+                    "value": 70
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "IP"
+                },
+                "properties": [
+                  {
+                    "id": "custom.width",
+                    "value": 130
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "City"
+                },
+                "properties": [
+                  {
+                    "id": "custom.width",
+                    "value": 120
+                  }
+                ]
+              }
+            ]
+          },
+          "options": {
+            "showHeader": true,
+            "cellHeight": "sm",
+            "sortBy": [
+              {
+                "displayName": "Count",
+                "desc": true
+              }
+            ]
+          },
+          "transformations": [
+            {
+              "id": "organize",
+              "options": {
+                "excludeByName": {
+                  "Time": true
+                },
+                "indexByName": {
+                  "how": 0,
+                  "client_ip": 1,
+                  "city": 2,
+                  "network": 3,
+                  "Value #A": 4
+                },
+                "renameByName": {
+                  "how": "Via",
+                  "client_ip": "IP",
+                  "city": "City",
+                  "network": "Network",
+                  "Value #A": "Count"
+                }
+              }
+            }
+          ],
+          "targets": [
+            {
+              "datasource": {
+                "type": "loki",
+                "uid": "${datasource}"
+              },
+              "expr": "topk(50, sum by (how, client_ip, city, network) (count_over_time({unit=~\"sshd.service|gitlab-workhorse.service\"} |~ `^Accepted |\"(GET|POST) (/api/v4/user_counts|/api/v4/user|[^ ]+/git-receive-pack)([?][^ ]*)? HTTP/[0-9.]+\" 200 ` | country_code!=\"\" | label_format how=`{{ if eq .unit \"sshd.service\" }}SSH{{ else }}GitLab{{ end }}` [$__range])))",
+              "refId": "A",
+              "queryType": "instant"
+            }
+          ],
+          "description": "Same data as the map."
+        },
+        {
+          "id": 105,
+          "type": "row",
+          "title": "Everyone, by protocol",
+          "collapsed": false,
+          "gridPos": {
+            "x": 0,
+            "y": 17,
+            "w": 24,
+            "h": 1
+          },
+          "panels": []
+        },
+        {
+          "id": 106,
+          "type": "geomap",
+          "title": "SSH: failed logins",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 18,
+            "w": 8,
+            "h": 9
+          },
+          "description": "By country, from the source address. Attackers often rent servers abroad, so this is where the machine is, not the person.",
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "fixed",
+                "fixedColor": "red"
+              },
+              "unit": "short",
+              "decimals": 0
+            },
+            "overrides": []
+          },
+          "transformations": [
+            {
+              "id": "organize",
+              "options": {
+                "excludeByName": {
+                  "Time": true
+                },
+                "indexByName": {
+                  "country_code": 0,
+                  "country": 1,
+                  "Value #A": 2
+                },
+                "renameByName": {
+                  "country_code": "Code",
+                  "country": "Country",
+                  "Value #A": "Count"
+                }
+              }
+            }
+          ],
+          "targets": [
+            {
+              "datasource": {
+                "type": "loki",
+                "uid": "${datasource}"
+              },
+              "expr": "sum by (country_code, country) (count_over_time({unit=\"sshd.service\"} |~ \"^Invalid user|(closed by|reset by|Disconnected from) authenticating user\" | regexp `(?i)user (?P<user>\\S*) (from )?(?P<ip>[0-9a-f.:]+) port` | country_code!=\"\" [$__range]))",
+              "refId": "A",
+              "queryType": "instant"
+            }
+          ],
+          "options": {
+            "view": {
+              "id": "coords",
+              "lat": 25,
+              "lon": 15,
+              "zoom": 1,
+              "allLayers": true
+            },
+            "controls": {
+              "showZoom": true,
+              "mouseWheelZoom": false,
+              "showAttribution": true,
+              "showScale": false,
+              "showMeasure": false,
+              "showDebug": false
+            },
+            "tooltip": {
+              "mode": "details"
+            },
+            "basemap": {
+              "type": "default",
+              "name": "Basemap",
+              "config": {}
+            },
+            "layers": [
+              {
+                "type": "markers",
+                "name": "Sources",
+                "tooltip": true,
+                "location": {
+                  "mode": "lookup",
+                  "lookup": "Code",
+                  "gazetteer": "public/gazetteer/countries.json"
+                },
+                "config": {
+                  "showLegend": false,
+                  "style": {
+                    "color": {
+                      "fixed": "red"
+                    },
+                    "opacity": 0.55,
+                    "size": {
+                      "field": "Count",
+                      "fixed": 6,
+                      "min": 4,
+                      "max": 22
+                    },
+                    "symbol": {
+                      "mode": "fixed",
+                      "fixed": "img/icons/marker/circle.svg"
+                    },
+                    "rotation": {
+                      "fixed": 0,
+                      "mode": "mod",
+                      "min": -360,
+                      "max": 360
+                    },
+                    "symbolAlign": {
+                      "horizontal": "center",
+                      "vertical": "center"
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": 107,
+          "type": "geomap",
+          "title": "HTTPS",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "gridPos": {
+            "x": 8,
+            "y": 18,
+            "w": 8,
+            "h": 9
+          },
+          "description": "Connections to 443. Cloudflare is left out, so libalevin.com visitors are only in the Cloudflare dashboard.",
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "fixed",
+                "fixedColor": "blue"
+              },
+              "unit": "short",
+              "decimals": 0
+            },
+            "overrides": []
+          },
+          "transformations": [
+            {
+              "id": "organize",
+              "options": {
+                "excludeByName": {
+                  "Time": true
+                },
+                "indexByName": {
+                  "country_code": 0,
+                  "country": 1,
+                  "Value #A": 2
+                },
+                "renameByName": {
+                  "country_code": "Code",
+                  "country": "Country",
+                  "Value #A": "Count"
+                }
+              }
+            }
+          ],
+          "targets": [
+            {
+              "datasource": {
+                "type": "loki",
+                "uid": "${datasource}"
+              },
+              "expr": "sum by (country_code, country) (count_over_time({unit=\"envoy.service\"} | json | listener=\"https\" | sni=~\"$site\" | network!~\"(?i)cloudflare.*\" | country_code!=\"\" [$__range]))",
+              "refId": "A",
+              "queryType": "instant"
+            }
+          ],
+          "options": {
+            "view": {
+              "id": "coords",
+              "lat": 25,
+              "lon": 15,
+              "zoom": 1,
+              "allLayers": true
+            },
+            "controls": {
+              "showZoom": true,
+              "mouseWheelZoom": false,
+              "showAttribution": true,
+              "showScale": false,
+              "showMeasure": false,
+              "showDebug": false
+            },
+            "tooltip": {
+              "mode": "details"
+            },
+            "basemap": {
+              "type": "default",
+              "name": "Basemap",
+              "config": {}
+            },
+            "layers": [
+              {
+                "type": "markers",
+                "name": "Sources",
+                "tooltip": true,
+                "location": {
+                  "mode": "lookup",
+                  "lookup": "Code",
+                  "gazetteer": "public/gazetteer/countries.json"
+                },
+                "config": {
+                  "showLegend": false,
+                  "style": {
+                    "color": {
+                      "fixed": "blue"
+                    },
+                    "opacity": 0.55,
+                    "size": {
+                      "field": "Count",
+                      "fixed": 6,
+                      "min": 4,
+                      "max": 22
+                    },
+                    "symbol": {
+                      "mode": "fixed",
+                      "fixed": "img/icons/marker/circle.svg"
+                    },
+                    "rotation": {
+                      "fixed": 0,
+                      "mode": "mod",
+                      "min": -360,
+                      "max": 360
+                    },
+                    "symbolAlign": {
+                      "horizontal": "center",
+                      "vertical": "center"
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": 108,
+          "type": "geomap",
+          "title": "HTTP",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "gridPos": {
+            "x": 16,
+            "y": 18,
+            "w": 8,
+            "h": 9
+          },
+          "description": "Requests to port 80, mostly scanners and redirects.",
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "fixed",
+                "fixedColor": "blue"
+              },
+              "unit": "short",
+              "decimals": 0
+            },
+            "overrides": []
+          },
+          "transformations": [
+            {
+              "id": "organize",
+              "options": {
+                "excludeByName": {
+                  "Time": true
+                },
+                "indexByName": {
+                  "country_code": 0,
+                  "country": 1,
+                  "Value #A": 2
+                },
+                "renameByName": {
+                  "country_code": "Code",
+                  "country": "Country",
+                  "Value #A": "Count"
+                }
+              }
+            }
+          ],
+          "targets": [
+            {
+              "datasource": {
+                "type": "loki",
+                "uid": "${datasource}"
+              },
+              "expr": "sum by (country_code, country) (count_over_time({unit=\"envoy.service\"} | json | listener=\"http\" | country_code!=\"\" [$__range]))",
+              "refId": "A",
+              "queryType": "instant"
+            }
+          ],
+          "options": {
+            "view": {
+              "id": "coords",
+              "lat": 25,
+              "lon": 15,
+              "zoom": 1,
+              "allLayers": true
+            },
+            "controls": {
+              "showZoom": true,
+              "mouseWheelZoom": false,
+              "showAttribution": true,
+              "showScale": false,
+              "showMeasure": false,
+              "showDebug": false
+            },
+            "tooltip": {
+              "mode": "details"
+            },
+            "basemap": {
+              "type": "default",
+              "name": "Basemap",
+              "config": {}
+            },
+            "layers": [
+              {
+                "type": "markers",
+                "name": "Sources",
+                "tooltip": true,
+                "location": {
+                  "mode": "lookup",
+                  "lookup": "Code",
+                  "gazetteer": "public/gazetteer/countries.json"
+                },
+                "config": {
+                  "showLegend": false,
+                  "style": {
+                    "color": {
+                      "fixed": "blue"
+                    },
+                    "opacity": 0.55,
+                    "size": {
+                      "field": "Count",
+                      "fixed": 6,
+                      "min": 4,
+                      "max": 22
+                    },
+                    "symbol": {
+                      "mode": "fixed",
+                      "fixed": "img/icons/marker/circle.svg"
+                    },
+                    "rotation": {
+                      "fixed": 0,
+                      "mode": "mod",
+                      "min": -360,
+                      "max": 360
+                    },
+                    "symbolAlign": {
+                      "horizontal": "center",
+                      "vertical": "center"
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": 109,
+          "type": "geomap",
+          "title": "Kubernetes API",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 27,
+            "w": 12,
+            "h": 9
+          },
+          "description": "Connections to 6443.",
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "fixed",
+                "fixedColor": "blue"
+              },
+              "unit": "short",
+              "decimals": 0
+            },
+            "overrides": []
+          },
+          "transformations": [
+            {
+              "id": "organize",
+              "options": {
+                "excludeByName": {
+                  "Time": true
+                },
+                "indexByName": {
+                  "country_code": 0,
+                  "country": 1,
+                  "Value #A": 2
+                },
+                "renameByName": {
+                  "country_code": "Code",
+                  "country": "Country",
+                  "Value #A": "Count"
+                }
+              }
+            }
+          ],
+          "targets": [
+            {
+              "datasource": {
+                "type": "loki",
+                "uid": "${datasource}"
+              },
+              "expr": "sum by (country_code, country) (count_over_time({unit=\"envoy.service\"} | json | listener=\"k8s_api\" | country_code!=\"\" [$__range]))",
+              "refId": "A",
+              "queryType": "instant"
+            }
+          ],
+          "options": {
+            "view": {
+              "id": "coords",
+              "lat": 25,
+              "lon": 15,
+              "zoom": 1,
+              "allLayers": true
+            },
+            "controls": {
+              "showZoom": true,
+              "mouseWheelZoom": false,
+              "showAttribution": true,
+              "showScale": false,
+              "showMeasure": false,
+              "showDebug": false
+            },
+            "tooltip": {
+              "mode": "details"
+            },
+            "basemap": {
+              "type": "default",
+              "name": "Basemap",
+              "config": {}
+            },
+            "layers": [
+              {
+                "type": "markers",
+                "name": "Sources",
+                "tooltip": true,
+                "location": {
+                  "mode": "lookup",
+                  "lookup": "Code",
+                  "gazetteer": "public/gazetteer/countries.json"
+                },
+                "config": {
+                  "showLegend": false,
+                  "style": {
+                    "color": {
+                      "fixed": "blue"
+                    },
+                    "opacity": 0.55,
+                    "size": {
+                      "field": "Count",
+                      "fixed": 6,
+                      "min": 4,
+                      "max": 22
+                    },
+                    "symbol": {
+                      "mode": "fixed",
+                      "fixed": "img/icons/marker/circle.svg"
+                    },
+                    "rotation": {
+                      "fixed": 0,
+                      "mode": "mod",
+                      "min": -360,
+                      "max": 360
+                    },
+                    "symbolAlign": {
+                      "horizontal": "center",
+                      "vertical": "center"
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": 110,
+          "type": "geomap",
+          "title": "Soulseek",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "gridPos": {
+            "x": 12,
+            "y": 27,
+            "w": 12,
+            "h": 9
+          },
+          "description": "Peers connecting to port 50300.",
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "fixed",
+                "fixedColor": "blue"
+              },
+              "unit": "short",
+              "decimals": 0
+            },
+            "overrides": []
+          },
+          "transformations": [
+            {
+              "id": "organize",
+              "options": {
+                "excludeByName": {
+                  "Time": true
+                },
+                "indexByName": {
+                  "country_code": 0,
+                  "country": 1,
+                  "Value #A": 2
+                },
+                "renameByName": {
+                  "country_code": "Code",
+                  "country": "Country",
+                  "Value #A": "Count"
+                }
+              }
+            }
+          ],
+          "targets": [
+            {
+              "datasource": {
+                "type": "loki",
+                "uid": "${datasource}"
+              },
+              "expr": "sum by (country_code, country) (count_over_time({unit=\"envoy.service\"} | json | listener=\"slskd_p2p\" | country_code!=\"\" [$__range]))",
+              "refId": "A",
+              "queryType": "instant"
+            }
+          ],
+          "options": {
+            "view": {
+              "id": "coords",
+              "lat": 25,
+              "lon": 15,
+              "zoom": 1,
+              "allLayers": true
+            },
+            "controls": {
+              "showZoom": true,
+              "mouseWheelZoom": false,
+              "showAttribution": true,
+              "showScale": false,
+              "showMeasure": false,
+              "showDebug": false
+            },
+            "tooltip": {
+              "mode": "details"
+            },
+            "basemap": {
+              "type": "default",
+              "name": "Basemap",
+              "config": {}
+            },
+            "layers": [
+              {
+                "type": "markers",
+                "name": "Sources",
+                "tooltip": true,
+                "location": {
+                  "mode": "lookup",
+                  "lookup": "Code",
+                  "gazetteer": "public/gazetteer/countries.json"
+                },
+                "config": {
+                  "showLegend": false,
+                  "style": {
+                    "color": {
+                      "fixed": "blue"
+                    },
+                    "opacity": 0.55,
+                    "size": {
+                      "field": "Count",
+                      "fixed": 6,
+                      "min": 4,
+                      "max": 22
+                    },
+                    "symbol": {
+                      "mode": "fixed",
+                      "fixed": "img/icons/marker/circle.svg"
+                    },
+                    "rotation": {
+                      "fixed": 0,
+                      "mode": "mod",
+                      "min": -360,
+                      "max": 360
+                    },
+                    "symbolAlign": {
+                      "horizontal": "center",
+                      "vertical": "center"
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": 111,
+          "type": "row",
+          "title": "SSH attacks",
+          "collapsed": false,
+          "gridPos": {
+            "x": 0,
+            "y": 36,
+            "w": 24,
+            "h": 1
+          },
+          "panels": []
+        },
+        {
+          "id": 116,
+          "type": "table",
+          "title": "What they are after",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 37,
+            "w": 9,
+            "h": 9
+          },
+          "fieldConfig": {
+            "defaults": {
+              "custom": {
+                "align": "auto"
+              },
+              "color": {
+                "mode": "fixed",
+                "fixedColor": "blue"
+              }
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Count"
+                },
+                "properties": [
+                  {
+                    "id": "custom.width",
+                    "value": 170
+                  },
+                  {
+                    "id": "custom.cellOptions",
+                    "value": {
+                      "type": "gauge",
+                      "mode": "basic",
+                      "valueDisplayMode": "text"
+                    }
+                  },
+                  {
+                    "id": "min",
+                    "value": 0
+                  }
+                ]
+              }
+            ]
+          },
+          "options": {
+            "showHeader": true,
+            "cellHeight": "sm",
+            "sortBy": [
+              {
+                "displayName": "Count",
+                "desc": true
+              }
+            ]
+          },
+          "transformations": [
+            {
+              "id": "organize",
+              "options": {
+                "excludeByName": {
+                  "Time": true
+                },
+                "indexByName": {
+                  "goal": 0,
+                  "Value #A": 1
+                },
+                "renameByName": {
+                  "goal": "Account type",
+                  "Value #A": "Count"
+                }
+              }
+            }
+          ],
+          "targets": [
+            {
+              "datasource": {
+                "type": "loki",
+                "uid": "${datasource}"
+              },
+              "expr": "sum by (goal) (label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(sum by (user) (count_over_time({unit=\"sshd.service\"} |~ \"^Invalid user|(closed by|reset by|Disconnected from) authenticating user\" | regexp `(?i)user (?P<user>\\S*) (from )?(?P<ip>[0-9a-f.:]+) port` [$__range])), \"goal\", \"Everything else\", \"\", \"\"), \"goal\", \"Devices and media\", \"user\", \"(?i)(pi|ubnt|plex|installer|support|xbmc|steam|operator|config|system|guest.*)\"), \"goal\", \"Server accounts\", \"user\", \"(?i)(ubuntu.*|debian|centos|ec2-user|docker|git|ansible|deploy.*|dev|developer|oracle|postgres|mysql|apache|www.*|nginx|backup|ftp.*|jenkins|erp|frappe|matrix)\"), \"goal\", \"Crypto and trading\", \"user\", \"(?i)(sol|solana|solv|validator|eth.*|firedancer|trad.*|dex|cex|bitcoin|btc|miner|jito)\"), \"goal\", \"Your names\", \"user\", \"(?i)(ben.*rachmiel.*|bbr|bvf.*)\"), \"goal\", \"AI agents\", \"user\", \"(?i)(claude.*|hermes|openclaw|clawd.*|codex|ollama|nvidia|llm|gpt.*)\"), \"goal\", \"root and admin\", \"user\", \"(?i)(root|admin.*|sysadmin|newadmin)\"))",
+              "refId": "A",
+              "queryType": "instant"
+            }
+          ],
+          "description": "Failed logins grouped by the account name tried. Nobody gets past login, so the name is the only sign of intent."
+        },
+        {
+          "id": 17,
+          "type": "timeseries",
+          "title": "Failed SSH logins over time",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "gridPos": {
+            "x": 9,
+            "y": 37,
+            "w": 15,
+            "h": 9
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "decimals": 0,
+              "min": 0,
+              "color": {
+                "mode": "fixed",
+                "fixedColor": "blue"
+              },
+              "custom": {
+                "drawStyle": "bars",
+                "barAlignment": 0,
+                "fillOpacity": 80,
+                "lineWidth": 0,
+                "stacking": {
+                  "mode": "none"
+                }
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "showLegend": false,
+              "displayMode": "list",
+              "placement": "bottom"
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          },
+          "interval": "10m",
+          "targets": [
+            {
+              "datasource": {
+                "type": "loki",
+                "uid": "${datasource}"
+              },
+              "expr": "sum(count_over_time({unit=\"sshd.service\"} |~ \"^Invalid user|(closed by|reset by|Disconnected from) authenticating user\" | regexp `(?i)user (?P<user>\\S*) (from )?(?P<ip>[0-9a-f.:]+) port` [$__auto]))",
+              "refId": "A",
+              "queryType": "range",
+              "legendFormat": "Failed logins"
+            }
+          ]
+        },
+        {
+          "id": 112,
+          "type": "table",
+          "title": "Attackers",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 46,
+            "w": 12,
+            "h": 10
+          },
+          "fieldConfig": {
+            "defaults": {
+              "custom": {
+                "align": "auto"
+              },
+              "color": {
+                "mode": "fixed",
+                "fixedColor": "blue"
+              }
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Count"
+                },
+                "properties": [
+                  {
+                    "id": "custom.width",
+                    "value": 130
+                  },
+                  {
+                    "id": "custom.cellOptions",
+                    "value": {
+                      "type": "gauge",
+                      "mode": "basic",
+                      "valueDisplayMode": "text"
+                    }
+                  },
+                  {
+                    "id": "min",
+                    "value": 0
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "IP"
+                },
+                "properties": [
+                  {
+                    "id": "custom.width",
+                    "value": 140
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Country"
+                },
+                "properties": [
+                  {
+                    "id": "custom.width",
+                    "value": 150
+                  }
+                ]
+              }
+            ]
+          },
+          "options": {
+            "showHeader": true,
+            "cellHeight": "sm",
+            "sortBy": [
+              {
+                "displayName": "Count",
+                "desc": true
+              }
+            ]
+          },
+          "transformations": [
+            {
+              "id": "organize",
+              "options": {
+                "excludeByName": {
+                  "Time": true
+                },
+                "indexByName": {
+                  "client_ip": 0,
+                  "country": 1,
+                  "network": 2,
+                  "Value #A": 3
+                },
+                "renameByName": {
+                  "client_ip": "IP",
+                  "country": "Country",
+                  "network": "Network",
+                  "Value #A": "Count"
+                }
+              }
+            }
+          ],
+          "targets": [
+            {
+              "datasource": {
+                "type": "loki",
+                "uid": "${datasource}"
+              },
+              "expr": "topk(25, sum by (client_ip, country, network) (count_over_time({unit=\"sshd.service\"} |~ \"^Invalid user|(closed by|reset by|Disconnected from) authenticating user\" | regexp `(?i)user (?P<user>\\S*) (from )?(?P<ip>[0-9a-f.:]+) port` | client_ip!=\"\" [$__range])))",
+              "refId": "A",
+              "queryType": "instant"
+            }
+          ],
+          "description": "Failed logins by source."
+        },
+        {
+          "id": 113,
+          "type": "table",
+          "title": "Networks they come from",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "gridPos": {
+            "x": 12,
+            "y": 46,
+            "w": 7,
+            "h": 10
+          },
+          "fieldConfig": {
+            "defaults": {
+              "custom": {
+                "align": "auto"
+              },
+              "color": {
+                "mode": "fixed",
+                "fixedColor": "blue"
+              }
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Count"
+                },
+                "properties": [
+                  {
+                    "id": "custom.width",
+                    "value": 120
+                  },
+                  {
+                    "id": "custom.cellOptions",
+                    "value": {
+                      "type": "gauge",
+                      "mode": "basic",
+                      "valueDisplayMode": "text"
+                    }
+                  },
+                  {
+                    "id": "min",
+                    "value": 0
+                  }
+                ]
+              }
+            ]
+          },
+          "options": {
+            "showHeader": true,
+            "cellHeight": "sm",
+            "sortBy": [
+              {
+                "displayName": "Count",
+                "desc": true
+              }
+            ]
+          },
+          "transformations": [
+            {
+              "id": "organize",
+              "options": {
+                "excludeByName": {
+                  "Time": true
+                },
+                "indexByName": {
+                  "network": 0,
+                  "Value #A": 1
+                },
+                "renameByName": {
+                  "network": "Network",
+                  "Value #A": "Count"
+                }
+              }
+            }
+          ],
+          "targets": [
+            {
+              "datasource": {
+                "type": "loki",
+                "uid": "${datasource}"
+              },
+              "expr": "topk(15, sum by (network) (count_over_time({unit=\"sshd.service\"} |~ \"^Invalid user|(closed by|reset by|Disconnected from) authenticating user\" | regexp `(?i)user (?P<user>\\S*) (from )?(?P<ip>[0-9a-f.:]+) port` | network!=\"\" [$__range])))",
+              "refId": "A",
+              "queryType": "instant"
+            }
+          ],
+          "description": "Usually cheap hosting companies."
+        },
+        {
+          "id": 19,
+          "type": "table",
+          "title": "User names tried",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "gridPos": {
+            "x": 19,
+            "y": 46,
+            "w": 5,
+            "h": 10
+          },
+          "fieldConfig": {
+            "defaults": {
+              "custom": {
+                "align": "auto"
+              },
+              "color": {
+                "mode": "fixed",
+                "fixedColor": "blue"
+              }
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Count"
+                },
+                "properties": [
+                  {
+                    "id": "custom.width",
+                    "value": 110
+                  },
+                  {
+                    "id": "custom.cellOptions",
+                    "value": {
+                      "type": "gauge",
+                      "mode": "basic",
+                      "valueDisplayMode": "text"
+                    }
+                  },
+                  {
+                    "id": "min",
+                    "value": 0
+                  }
+                ]
+              }
+            ]
+          },
+          "options": {
+            "showHeader": true,
+            "cellHeight": "sm",
+            "sortBy": [
+              {
+                "displayName": "Count",
+                "desc": true
+              }
+            ]
+          },
+          "transformations": [
+            {
+              "id": "organize",
+              "options": {
+                "excludeByName": {
+                  "Time": true
+                },
+                "indexByName": {
+                  "user": 0,
+                  "Value #A": 1
+                },
+                "renameByName": {
+                  "user": "User",
+                  "Value #A": "Count"
+                }
+              }
+            }
+          ],
+          "targets": [
+            {
+              "datasource": {
+                "type": "loki",
+                "uid": "${datasource}"
+              },
+              "expr": "topk(15, sum by (user) (count_over_time({unit=\"sshd.service\"} |~ \"^Invalid user|(closed by|reset by|Disconnected from) authenticating user\" | regexp `(?i)user (?P<user>\\S*) (from )?(?P<ip>[0-9a-f.:]+) port` | user!=\"\" [$__range])))",
+              "refId": "A",
+              "queryType": "instant"
+            }
+          ]
+        },
+        {
+          "id": 20,
+          "type": "table",
+          "title": "Successful admin logins",
+          "description": "root and bbr. An address you do not recognise here matters more than anything else on this page.",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 56,
+            "w": 8,
+            "h": 10
+          },
+          "fieldConfig": {
+            "defaults": {
+              "custom": {
+                "align": "auto"
+              },
+              "color": {
+                "mode": "fixed",
+                "fixedColor": "blue"
+              }
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Count"
+                },
+                "properties": [
+                  {
+                    "id": "custom.width",
+                    "value": 160
+                  },
+                  {
+                    "id": "custom.cellOptions",
+                    "value": {
+                      "type": "gauge",
+                      "mode": "basic",
+                      "valueDisplayMode": "text"
+                    }
+                  },
+                  {
+                    "id": "min",
+                    "value": 0
+                  }
+                ]
+              }
+            ]
+          },
+          "options": {
+            "showHeader": true,
+            "cellHeight": "sm",
+            "sortBy": [
+              {
+                "displayName": "Count",
+                "desc": true
+              }
+            ]
+          },
+          "transformations": [
+            {
+              "id": "organize",
+              "options": {
+                "excludeByName": {
+                  "Time": true
+                },
+                "indexByName": {
+                  "user": 0,
+                  "ip": 1,
+                  "Value #A": 2
+                },
+                "renameByName": {
+                  "user": "User",
+                  "ip": "IP",
+                  "Value #A": "Count"
+                }
+              }
+            }
+          ],
+          "targets": [
+            {
+              "datasource": {
+                "type": "loki",
+                "uid": "${datasource}"
+              },
+              "expr": "topk(15, sum by (user, ip) (count_over_time({unit=\"sshd.service\"} |= \"Accepted \" | regexp `for (?P<user>\\S+) from (?P<ip>\\S+) port` | user!=\"git\" [$__range])))",
+              "refId": "A",
+              "queryType": "instant"
+            }
+          ]
+        },
+        {
+          "id": 114,
+          "type": "logs",
+          "title": "Recent SSH activity",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "gridPos": {
+            "x": 8,
+            "y": 56,
+            "w": 16,
+            "h": 10
+          },
+          "options": {
+            "showTime": true,
+            "wrapLogMessage": true,
+            "sortOrder": "Descending",
+            "enableLogDetails": true,
+            "dedupStrategy": "none"
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "loki",
+                "uid": "${datasource}"
+              },
+              "expr": "{unit=\"sshd.service\"} !~ \"pam_unix|Received disconnect\"",
+              "refId": "A",
+              "queryType": "range",
+              "maxLines": 200
+            }
+          ]
+        },
+        {
+          "id": 115,
           "type": "row",
           "title": "Web",
           "collapsed": false,
           "gridPos": {
             "x": 0,
-            "y": 5,
+            "y": 66,
             "w": 24,
             "h": 1
           },
@@ -424,7 +1940,7 @@ data:
           },
           "gridPos": {
             "x": 0,
-            "y": 6,
+            "y": 67,
             "w": 12,
             "h": 8
           },
@@ -466,7 +1982,7 @@ data:
                 "type": "loki",
                 "uid": "${datasource}"
               },
-              "expr": "sum by (sni) (count_over_time({unit=\"envoy.service\"} | json | listener=\"https\" | sni=~\"(.+\\\\.)?(benrachmiel\\\\.org|libalevin\\\\.com)\" [$__auto]))",
+              "expr": "sum by (sni) (count_over_time({unit=\"envoy.service\"} | json | listener=\"https\" | sni=~\"$site\" | sni=~\"(.+\\\\.)?(benrachmiel\\\\.org|libalevin\\\\.com)\" [$__auto]))",
               "refId": "A",
               "queryType": "range",
               "legendFormat": "{{sni}}"
@@ -483,7 +1999,7 @@ data:
           },
           "gridPos": {
             "x": 12,
-            "y": 6,
+            "y": 67,
             "w": 12,
             "h": 8
           },
@@ -543,7 +2059,7 @@ data:
           },
           "gridPos": {
             "x": 0,
-            "y": 14,
+            "y": 75,
             "w": 12,
             "h": 10
           },
@@ -634,7 +2150,7 @@ data:
           },
           "gridPos": {
             "x": 12,
-            "y": 14,
+            "y": 75,
             "w": 5,
             "h": 10
           },
@@ -725,7 +2241,7 @@ data:
           },
           "gridPos": {
             "x": 17,
-            "y": 14,
+            "y": 75,
             "w": 7,
             "h": 10
           },
@@ -817,7 +2333,7 @@ data:
           },
           "gridPos": {
             "x": 0,
-            "y": 24,
+            "y": 85,
             "w": 12,
             "h": 10
           },
@@ -894,7 +2410,7 @@ data:
                 "type": "loki",
                 "uid": "${datasource}"
               },
-              "expr": "topk(15, sum by (client, sni) (count_over_time({unit=\"envoy.service\"} | json | listener=\"https\" [$__range])))",
+              "expr": "topk(15, sum by (client, sni) (count_over_time({unit=\"envoy.service\"} | json | listener=\"https\" | sni=~\"$site\" [$__range])))",
               "refId": "A",
               "queryType": "instant"
             }
@@ -911,7 +2427,7 @@ data:
           },
           "gridPos": {
             "x": 12,
-            "y": 24,
+            "y": 85,
             "w": 12,
             "h": 10
           },
@@ -1009,368 +2525,6 @@ data:
           ]
         },
         {
-          "id": 16,
-          "type": "row",
-          "title": "SSH",
-          "collapsed": false,
-          "gridPos": {
-            "x": 0,
-            "y": 34,
-            "w": 24,
-            "h": 1
-          },
-          "panels": []
-        },
-        {
-          "id": 17,
-          "type": "timeseries",
-          "title": "Failed SSH logins over time",
-          "datasource": {
-            "type": "loki",
-            "uid": "${datasource}"
-          },
-          "gridPos": {
-            "x": 0,
-            "y": 35,
-            "w": 24,
-            "h": 8
-          },
-          "fieldConfig": {
-            "defaults": {
-              "unit": "short",
-              "decimals": 0,
-              "min": 0,
-              "color": {
-                "mode": "fixed",
-                "fixedColor": "blue"
-              },
-              "custom": {
-                "drawStyle": "bars",
-                "barAlignment": 0,
-                "fillOpacity": 80,
-                "lineWidth": 0,
-                "stacking": {
-                  "mode": "none"
-                }
-              }
-            },
-            "overrides": []
-          },
-          "options": {
-            "legend": {
-              "showLegend": false,
-              "displayMode": "list",
-              "placement": "bottom"
-            },
-            "tooltip": {
-              "mode": "multi",
-              "sort": "desc"
-            }
-          },
-          "interval": "10m",
-          "targets": [
-            {
-              "datasource": {
-                "type": "loki",
-                "uid": "${datasource}"
-              },
-              "expr": "sum(count_over_time({unit=\"sshd.service\"} |~ \"^Invalid user|(closed by|reset by|Disconnected from) authenticating user\" | regexp `(?i)user (?P<user>\\S*) (from )?(?P<ip>[0-9a-f.:]+) port` [$__auto]))",
-              "refId": "A",
-              "queryType": "range",
-              "legendFormat": "Failed logins"
-            }
-          ]
-        },
-        {
-          "id": 18,
-          "type": "table",
-          "title": "Failed logins by IP",
-          "datasource": {
-            "type": "loki",
-            "uid": "${datasource}"
-          },
-          "gridPos": {
-            "x": 0,
-            "y": 43,
-            "w": 8,
-            "h": 10
-          },
-          "fieldConfig": {
-            "defaults": {
-              "custom": {
-                "align": "auto"
-              },
-              "color": {
-                "mode": "fixed",
-                "fixedColor": "blue"
-              }
-            },
-            "overrides": [
-              {
-                "matcher": {
-                  "id": "byName",
-                  "options": "Count"
-                },
-                "properties": [
-                  {
-                    "id": "custom.width",
-                    "value": 160
-                  },
-                  {
-                    "id": "custom.cellOptions",
-                    "value": {
-                      "type": "gauge",
-                      "mode": "basic",
-                      "valueDisplayMode": "text"
-                    }
-                  },
-                  {
-                    "id": "min",
-                    "value": 0
-                  }
-                ]
-              }
-            ]
-          },
-          "options": {
-            "showHeader": true,
-            "cellHeight": "sm",
-            "sortBy": [
-              {
-                "displayName": "Count",
-                "desc": true
-              }
-            ]
-          },
-          "transformations": [
-            {
-              "id": "organize",
-              "options": {
-                "excludeByName": {
-                  "Time": true
-                },
-                "indexByName": {
-                  "ip": 0,
-                  "Value #A": 1
-                },
-                "renameByName": {
-                  "ip": "IP",
-                  "Value #A": "Count"
-                }
-              }
-            }
-          ],
-          "targets": [
-            {
-              "datasource": {
-                "type": "loki",
-                "uid": "${datasource}"
-              },
-              "expr": "topk(15, sum by (ip) (count_over_time({unit=\"sshd.service\"} |~ \"^Invalid user|(closed by|reset by|Disconnected from) authenticating user\" | regexp `(?i)user (?P<user>\\S*) (from )?(?P<ip>[0-9a-f.:]+) port` [$__range])))",
-              "refId": "A",
-              "queryType": "instant"
-            }
-          ]
-        },
-        {
-          "id": 19,
-          "type": "table",
-          "title": "User names tried",
-          "datasource": {
-            "type": "loki",
-            "uid": "${datasource}"
-          },
-          "gridPos": {
-            "x": 8,
-            "y": 43,
-            "w": 8,
-            "h": 10
-          },
-          "fieldConfig": {
-            "defaults": {
-              "custom": {
-                "align": "auto"
-              },
-              "color": {
-                "mode": "fixed",
-                "fixedColor": "blue"
-              }
-            },
-            "overrides": [
-              {
-                "matcher": {
-                  "id": "byName",
-                  "options": "Count"
-                },
-                "properties": [
-                  {
-                    "id": "custom.width",
-                    "value": 160
-                  },
-                  {
-                    "id": "custom.cellOptions",
-                    "value": {
-                      "type": "gauge",
-                      "mode": "basic",
-                      "valueDisplayMode": "text"
-                    }
-                  },
-                  {
-                    "id": "min",
-                    "value": 0
-                  }
-                ]
-              }
-            ]
-          },
-          "options": {
-            "showHeader": true,
-            "cellHeight": "sm",
-            "sortBy": [
-              {
-                "displayName": "Count",
-                "desc": true
-              }
-            ]
-          },
-          "transformations": [
-            {
-              "id": "organize",
-              "options": {
-                "excludeByName": {
-                  "Time": true
-                },
-                "indexByName": {
-                  "user": 0,
-                  "Value #A": 1
-                },
-                "renameByName": {
-                  "user": "User",
-                  "Value #A": "Count"
-                }
-              }
-            }
-          ],
-          "targets": [
-            {
-              "datasource": {
-                "type": "loki",
-                "uid": "${datasource}"
-              },
-              "expr": "topk(15, sum by (user) (count_over_time({unit=\"sshd.service\"} |~ \"^Invalid user|(closed by|reset by|Disconnected from) authenticating user\" | regexp `(?i)user (?P<user>\\S*) (from )?(?P<ip>[0-9a-f.:]+) port` | user!=\"\" [$__range])))",
-              "refId": "A",
-              "queryType": "instant"
-            }
-          ]
-        },
-        {
-          "id": 20,
-          "type": "table",
-          "title": "Successful admin logins",
-          "description": "root and bbr. An address you do not recognise here matters more than anything else on this page.",
-          "datasource": {
-            "type": "loki",
-            "uid": "${datasource}"
-          },
-          "gridPos": {
-            "x": 16,
-            "y": 43,
-            "w": 8,
-            "h": 10
-          },
-          "fieldConfig": {
-            "defaults": {
-              "custom": {
-                "align": "auto"
-              },
-              "color": {
-                "mode": "fixed",
-                "fixedColor": "blue"
-              }
-            },
-            "overrides": [
-              {
-                "matcher": {
-                  "id": "byName",
-                  "options": "Count"
-                },
-                "properties": [
-                  {
-                    "id": "custom.width",
-                    "value": 160
-                  },
-                  {
-                    "id": "custom.cellOptions",
-                    "value": {
-                      "type": "gauge",
-                      "mode": "basic",
-                      "valueDisplayMode": "text"
-                    }
-                  },
-                  {
-                    "id": "min",
-                    "value": 0
-                  }
-                ]
-              }
-            ]
-          },
-          "options": {
-            "showHeader": true,
-            "cellHeight": "sm",
-            "sortBy": [
-              {
-                "displayName": "Count",
-                "desc": true
-              }
-            ]
-          },
-          "transformations": [
-            {
-              "id": "organize",
-              "options": {
-                "excludeByName": {
-                  "Time": true
-                },
-                "indexByName": {
-                  "user": 0,
-                  "ip": 1,
-                  "Value #A": 2
-                },
-                "renameByName": {
-                  "user": "User",
-                  "ip": "IP",
-                  "Value #A": "Count"
-                }
-              }
-            }
-          ],
-          "targets": [
-            {
-              "datasource": {
-                "type": "loki",
-                "uid": "${datasource}"
-              },
-              "expr": "topk(15, sum by (user, ip) (count_over_time({unit=\"sshd.service\"} |= \"Accepted \" | regexp `for (?P<user>\\S+) from (?P<ip>\\S+) port` | user!=\"git\" [$__range])))",
-              "refId": "A",
-              "queryType": "instant"
-            }
-          ]
-        },
-        {
-          "id": 21,
-          "type": "row",
-          "title": "Raw",
-          "collapsed": false,
-          "gridPos": {
-            "x": 0,
-            "y": 53,
-            "w": 24,
-            "h": 1
-          },
-          "panels": []
-        },
-        {
           "id": 22,
           "type": "logs",
           "title": "Recent probes",
@@ -1380,7 +2534,7 @@ data:
           },
           "gridPos": {
             "x": 0,
-            "y": 54,
+            "y": 95,
             "w": 24,
             "h": 10
           },
