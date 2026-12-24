@@ -23,14 +23,25 @@ In-cluster the API is unauthenticated, and `networkpolicy.yaml` limits it to
 `oauth2-proxy` and `alloy-metrics` (the metrics scraper); the future gain→slskd REST
 integration calls the `slskd` Service directly, so its pod must be added there. The
 web port doesn't listen on the tailnet address; for direct access use
-`kubectl -n rig port-forward deploy/slskd 5030`. If explicit API auth is wanted later, switch slskd to `web.authentication.api_keys` and
-add a `/api` skip-auth-route on the proxy.
+`kubectl -n rig port-forward deploy/slskd 5030`. If explicit API auth is wanted later,
+switch slskd to `web.authentication.api_keys` and add a `/api` skip-auth-route on the
+proxy.
 
 ## Metrics
 
 `/metrics` is on the web port, scraped by a dedicated job in
 `apps/alloy-metrics/values.yaml` that keeps only `slskd_*`. Dashboard: `slskd` in
 Grafana (`infrastructure/monitoring/dashboards/slskd.yaml`).
+
+## Keeping uploads working
+
+- **Rescan after changing many files** (retagging, adding lyrics): start a share scan in
+  the web UI. Until the daily rescan, slskd offers the old file sizes, and uploads of
+  changed files can fail.
+- **One client per Soulseek account.** Logging in elsewhere with the same account kicks
+  slskd off ("Kicked from server" in the log), and it doesn't reliably reconnect.
+- **Changing share options forces a full scan at startup.** slskd is offline for about
+  3 minutes; the startup probe allows 15.
 
 ## Required vault keys
 
