@@ -61,6 +61,10 @@ externalIPs:
 # Gateway API — replaces ingress controller + OpenShift routes
 gatewayAPI:
   enabled: true
+  # Real visitor addresses from the edge. Applies to every Gateway, and the
+  # gateways then refuse connections without the header: the edge (tofu-oci,
+  # proxy.nix) must send it to both 192.168.2.200 and .201.
+  enableProxyProtocol: true
 
 # Hubble observability
 hubble:
@@ -91,6 +95,7 @@ hubble:
         allow:
           - user-agent
           - x-forwarded-for
+          - x-envoy-external-address
           - x-request-id
   # Gateway requests to the agent's stdout, picked up by Alloy as pod logs.
   export:
@@ -122,6 +127,7 @@ prometheus:
 # Operator
 operator:
   replicas: 1
+  rollOutPods: true  # reads its config only at startup
   resources:
     limits:
       memory: 256Mi
