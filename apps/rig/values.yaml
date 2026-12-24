@@ -20,6 +20,7 @@ resources:
 gateway:
   enabled: true
   host: rig.k8s.benrachmiel.org
+  sectionName: https
 
 persistence:
   music:

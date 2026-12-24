@@ -11,6 +11,7 @@ spec:
   parentRefs:
     - name: main-gateway
       namespace: kube-system
+      sectionName: https
   hostnames:
     - "litellm.k8s.benrachmiel.org"
   rules:

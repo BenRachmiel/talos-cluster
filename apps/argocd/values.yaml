@@ -53,6 +53,7 @@ extraObjects:
       parentRefs:
         - name: main-gateway
           namespace: kube-system
+          sectionName: https
       hostnames:
         - "argo.k8s.benrachmiel.org"
       rules:

@@ -140,6 +140,7 @@ extraObjects:
       parentRefs:
         - name: main-gateway
           namespace: kube-system
+          sectionName: https
       hostnames:
         - "grafana.k8s.benrachmiel.org"
       rules:
