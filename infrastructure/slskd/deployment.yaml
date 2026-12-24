@@ -180,15 +180,20 @@ spec:
           # connect to the web port is a sufficient liveness/readiness signal.
           # Works because the RFC1918 carve-out (ts-routes) keeps kubelet→pod
           # return traffic on eth0 instead of the exit node.
+          # The port opens only after the startup share scan, which takes minutes when
+          # share options changed; allow 15 before liveness takes over.
+          startupProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 10
+            failureThreshold: 90
           livenessProbe:
             tcpSocket:
               port: http
-            initialDelaySeconds: 15
             periodSeconds: 30
           readinessProbe:
             tcpSocket:
               port: http
-            initialDelaySeconds: 10
             periodSeconds: 15
           resources:
             requests:
