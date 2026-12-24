@@ -59,12 +59,13 @@ grafana:
     enabled: true
     storageClassName: ceph-rbd
     size: 5Gi
+  # At 512Mi the page cache thrashed: Grafana kept re-reading its own binary from disk
   resources:
     limits:
-      memory: 512Mi
+      memory: 1Gi
     requests:
-      cpu: 50m
-      memory: 256Mi
+      cpu: 250m
+      memory: 512Mi
   grafana.ini:
     server:
       root_url: https://grafana.k8s.benrachmiel.org
