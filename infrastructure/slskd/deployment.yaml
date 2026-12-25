@@ -155,6 +155,9 @@ spec:
                   fieldPath: status.podIP
             - name: SLSKD_HTTP_IP_ADDRESS
               value: "$(POD_IP),127.0.0.1"
+            # Group-writable downloads, so rig (gid 1000) can remove what it has imported.
+            - name: SLSKD_UMASK
+              value: "0002"
             # /metrics on the web port, unauthenticated like the rest of it.
             - name: SLSKD_METRICS
               value: "true"
