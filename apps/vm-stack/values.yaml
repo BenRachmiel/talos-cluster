@@ -80,7 +80,7 @@ grafana:
       api_url: https://dex.k8s.benrachmiel.org/userinfo
       allow_sign_up: true
       use_refresh_token: true
-      role_attribute_path: "contains(preferred_username, 'BenRachmiel') && 'Admin' || 'Viewer'"
+      role_attribute_path: "preferred_username == 'BenRachmiel' && 'Admin' || 'Viewer'"
     auth:
       disable_login_form: true
   envFromSecret: grafana-oidc-secret
