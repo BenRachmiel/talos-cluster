@@ -1,0 +1,60 @@
+# What the bundled rules do not cover. `notify: phone` sends it to the phone, see
+# alertmanager.config in apps/vm-stack/values.yaml.
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMRule
+metadata:
+  name: homelab
+  namespace: monitoring
+spec:
+  groups:
+    - name: homelab
+      rules:
+        - alert: BackupMissed
+          expr: time() - max by (cronjob) (kube_cronjob_status_last_successful_time{namespace="backups"}) > 26 * 3600
+          for: 10m
+          labels:
+            severity: critical
+            notify: phone
+          annotations:
+            description: "{{ $labels.cronjob }} last succeeded {{ $value | humanizeDuration }} ago."
+        - alert: BackupStatusUnknown
+          expr: absent(kube_cronjob_status_last_successful_time{namespace="backups"})
+          for: 30m
+          labels:
+            severity: critical
+            notify: phone
+          annotations:
+            description: No metrics about the backup jobs, so a missed backup would go unnoticed.
+        - alert: CephUnhealthy
+          expr: max(ceph_health_status) == 1
+          for: 30m
+          labels:
+            severity: warning
+            notify: phone
+          annotations:
+            description: Ceph is in HEALTH_WARN. Run `ceph health detail` on a Proxmox node.
+        - alert: CephUnhealthy
+          expr: max(ceph_health_status) == 2
+          for: 5m
+          labels:
+            severity: critical
+            notify: phone
+          annotations:
+            description: Ceph is in HEALTH_ERR. Run `ceph health detail` on a Proxmox node.
+        - alert: CephStatusUnknown
+          expr: absent(ceph_health_status)
+          for: 30m
+          labels:
+            severity: warning
+            notify: phone
+          annotations:
+            description: No metrics from any Ceph manager.
+        # cert-manager renews 30 days before expiry, so this means renewal keeps failing
+        - alert: CertificateExpiresSoon
+          expr: min by (namespace, name) (certmanager_certificate_expiration_timestamp_seconds) - time() < 14 * 86400
+          for: 1h
+          labels:
+            severity: warning
+            notify: phone
+          annotations:
+            description: "{{ $labels.namespace }}/{{ $labels.name }} expires in {{ $value | humanizeDuration }}."

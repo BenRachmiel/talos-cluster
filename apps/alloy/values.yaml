@@ -13,8 +13,21 @@ alloy:
         role = "node"
       }
 
+      // job and metrics_path are the labels the bundled alert rules select on
+      discovery.relabel "kubelet" {
+        targets = discovery.kubernetes.nodes.targets
+        rule {
+          target_label = "job"
+          replacement  = "kubelet"
+        }
+        rule {
+          target_label = "metrics_path"
+          replacement  = "/metrics"
+        }
+      }
+
       prometheus.scrape "kubelet" {
-        targets    = discovery.kubernetes.nodes.targets
+        targets    = discovery.relabel.kubelet.output
         scheme     = "https"
         tls_config {
           insecure_skip_verify = true
@@ -28,6 +41,14 @@ alloy:
         rule {
           replacement  = "/metrics/cadvisor"
           target_label = "__metrics_path__"
+        }
+        rule {
+          target_label = "job"
+          replacement  = "kubelet"
+        }
+        rule {
+          target_label = "metrics_path"
+          replacement  = "/metrics/cadvisor"
         }
       }
 
@@ -63,6 +84,10 @@ alloy:
           source_labels = ["__meta_kubernetes_pod_label_app_kubernetes_io_name"]
           regex         = "prometheus-node-exporter"
           action        = "keep"
+        }
+        rule {
+          target_label = "job"
+          replacement  = "node-exporter"
         }
         rule {
           source_labels = ["__meta_kubernetes_pod_annotation_prometheus_io_port", "__meta_kubernetes_pod_ip"]

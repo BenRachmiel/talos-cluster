@@ -41,7 +41,50 @@ vmalert:
 # --- Alertmanager ---
 alertmanager:
   enabled: true
+  # Only what is worth waking up for reaches the phone; everything else stays visible
+  # in Grafana. A rule opts in with the label `notify: phone`; the bundled rules
+  # cannot be labelled, so those are listed by name.
+  config:
+    route:
+      receiver: blackhole
+      group_by: [alertname, namespace]
+      group_wait: 1m
+      group_interval: 5m
+      repeat_interval: 24h
+      routes:
+        # Always firing. When it stops, Gatus on proxy-cloud raises the alarm.
+        - receiver: heartbeat
+          matchers: [alertname="Watchdog"]
+          group_wait: 0s
+          group_interval: 1m
+          repeat_interval: 5m
+        - receiver: phone
+          matchers: [notify="phone"]
+        - receiver: phone
+          matchers:
+            - alertname=~"KubeNodeNotReady|KubeNodeUnreachable|KubePersistentVolumeFillingUp|NodeFilesystemAlmostOutOfSpace|NodeFilesystemSpaceFillingUp|KubeletClientCertificateExpiration|KubeletServerCertificateExpiration"
+    inhibit_rules:
+      - source_matchers: [severity="critical"]
+        target_matchers: [severity="warning"]
+        equal: [alertname, namespace, instance, persistentvolumeclaim, mountpoint]
+    receivers:
+      - name: blackhole
+      - name: phone
+        webhook_configs:
+          - url: https://ntfy.benrachmiel.org/alerts?template=homelab&priority=high
+            http_config:
+              authorization:
+                credentials_file: /etc/vm/secrets/alertmanager-ntfy/ntfy-token
+      - name: heartbeat
+        webhook_configs:
+          - url: https://ntfy.benrachmiel.org/api/v1/endpoints/heartbeat_cluster/external?success=true
+            send_resolved: false
+            http_config:
+              authorization:
+                credentials_file: /etc/vm/secrets/alertmanager-ntfy/heartbeat-token
   spec:
+    secrets:
+      - alertmanager-ntfy
     resources:
       limits:
         memory: 128Mi
@@ -147,6 +190,34 @@ extraObjects:
         - backendRefs:
             - name: vm-stack-grafana
               port: 80
+  - apiVersion: external-secrets.io/v1
+    kind: ExternalSecret
+    metadata:
+      name: alertmanager-ntfy
+      namespace: monitoring
+    spec:
+      refreshInterval: 1h
+      secretStoreRef:
+        kind: ClusterSecretStore
+        name: vault
+      target:
+        name: alertmanager-ntfy
+        creationPolicy: Owner
+      data:
+        - secretKey: ntfy-token
+          remoteRef:
+            conversionStrategy: Default
+            decodingStrategy: None
+            key: ntfy/alertmanager
+            metadataPolicy: None
+            property: ntfy-token
+        - secretKey: heartbeat-token
+          remoteRef:
+            conversionStrategy: Default
+            decodingStrategy: None
+            key: ntfy/alertmanager
+            metadataPolicy: None
+            property: heartbeat-token
   - apiVersion: external-secrets.io/v1
     kind: ExternalSecret
     metadata:

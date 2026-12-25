@@ -29,6 +29,13 @@ alloy:
           regex         = "prometheus-node-exporter"
           action        = "drop"
         }
+        // The bundled alert rules select on this job name
+        rule {
+          source_labels = ["__meta_kubernetes_pod_label_app_kubernetes_io_name"]
+          regex         = "kube-state-metrics"
+          target_label  = "job"
+          replacement   = "kube-state-metrics"
+        }
         rule {
           source_labels = ["__meta_kubernetes_pod_annotation_prometheus_io_path"]
           target_label  = "__metrics_path__"
@@ -114,6 +121,10 @@ alloy:
       discovery.relabel "vm_operator" {
         targets = discovery.kubernetes.vm_operator.targets
         rule {
+          target_label = "job"
+          replacement  = "victoria-metrics-operator"
+        }
+        rule {
           source_labels = ["__meta_kubernetes_pod_ip"]
           target_label  = "__address__"
           replacement   = "$1:8080"
@@ -187,6 +198,14 @@ alloy:
 
       discovery.relabel "alertmanager" {
         targets = discovery.kubernetes.alertmanager.targets
+        rule {
+          target_label = "job"
+          replacement  = "vmalertmanager-vm-stack"
+        }
+        rule {
+          target_label = "container"
+          replacement  = "alertmanager"
+        }
         rule {
           source_labels = ["__meta_kubernetes_pod_ip"]
           target_label  = "__address__"
