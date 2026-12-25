@@ -1,0 +1,23 @@
+# Loki has no auth, so pods outside monitoring may not reach it. This has to be a deny:
+# Cilium adds up allow rules, and the cluster-wide external-lockdown policy already
+# allows everything in the cluster.
+#
+# `Exists` limits this to pods, so kubelet probes and the push-only Gateway
+# (loki-push.yaml) keep working.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: loki
+  namespace: monitoring
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: loki
+  ingressDeny:
+    - fromEndpoints:
+        - matchExpressions:
+            - key: k8s:io.kubernetes.pod.namespace
+              operator: Exists
+            - key: k8s:io.kubernetes.pod.namespace
+              operator: NotIn
+              values: [monitoring]
