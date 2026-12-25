@@ -1,0 +1,29 @@
+# CI jobs run whatever a repository tells them to, so pods here may not reach other
+# namespaces, except cluster DNS. This has to be a deny: Cilium adds up allow rules, and
+# the cluster-wide external-lockdown policy already allows everything in the cluster.
+#
+# The Kubernetes API (the runner creates job pods), GitLab and the internet stay open.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: no-cross-namespace
+  namespace: gitlab-runner
+spec:
+  endpointSelector: {}
+  egressDeny:
+    - toEndpoints:
+        # other namespaces
+        - matchExpressions:
+            - key: k8s:io.kubernetes.pod.namespace
+              operator: Exists
+            - key: k8s:io.kubernetes.pod.namespace
+              operator: NotIn
+              values: [gitlab-runner, kube-system]
+        # everything in kube-system but DNS
+        - matchExpressions:
+            - key: k8s:io.kubernetes.pod.namespace
+              operator: In
+              values: [kube-system]
+            - key: k8s-app
+              operator: NotIn
+              values: [kube-dns]
