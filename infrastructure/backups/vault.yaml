@@ -17,7 +17,7 @@ spec:
           serviceAccountName: vault-backup
           initContainers:
             - name: snapshot
-              image: hashicorp/vault:2.2.2
+              image: hashicorp/vault:2.2.3
               command: ["sh", "-ec"]
               args:
                 - |
@@ -32,7 +32,7 @@ spec:
                   mountPath: /work
           containers:
             - name: upload
-              image: alpine:3.24.4
+              image: alpine:3.25.1
               command: ["sh", "/script/upload.sh"]
               env:
                 - name: NAME

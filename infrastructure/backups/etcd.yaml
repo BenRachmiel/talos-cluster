@@ -28,7 +28,7 @@ spec:
                   mountPath: /var/run/secrets/talos.dev
           containers:
             - name: upload
-              image: alpine:3.24.4
+              image: alpine:3.25.1
               command: ["sh", "/script/upload.sh"]
               env:
                 - name: NAME
