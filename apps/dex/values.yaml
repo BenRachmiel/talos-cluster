@@ -50,11 +50,6 @@ config:
       secretEnv: LITELLM_CLIENT_SECRET
       redirectURIs:
         - https://litellm.k8s.benrachmiel.org/oauth2/callback
-    - id: music-downloader
-      name: Music Downloader
-      secretEnv: MUSIC_DOWNLOADER_CLIENT_SECRET
-      redirectURIs:
-        - https://downloader.k8s.benrachmiel.org/oauth2/callback
     - id: preamp
       name: Preamp
       secretEnv: PREAMP_CLIENT_SECRET
