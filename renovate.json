@@ -2,7 +2,21 @@
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": ["config:recommended"],
   "kubernetes": { "managerFilePatterns": ["/^infrastructure/.+\\.yaml$/"] },
+  "packageRules": [
+    {
+      "description": "A major version is a migration, and AWX is tested against 15",
+      "matchPackageNames": ["ghcr.io/cloudnative-pg/postgresql"],
+      "matchUpdateTypes": ["major"],
+      "enabled": false
+    }
+  ],
   "customManagers": [
+    {
+      "customType": "regex",
+      "managerFilePatterns": ["/^infrastructure/.+\\.yaml$/"],
+      "matchStrings": ["imageName: (?<depName>[^:\\s]+):(?<currentValue>\\S+)"],
+      "datasourceTemplate": "docker"
+    },
     {
       "customType": "regex",
       "managerFilePatterns": ["/^apps/[^/]+/config\\.yaml$/"],
