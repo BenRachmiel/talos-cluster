@@ -1,5 +1,5 @@
 name: loki
 repoURL: https://grafana-community.github.io/helm-charts
 chart: loki
-chartVersion: 22.6.1
+chartVersion: 22.7.0
 targetNamespace: monitoring
