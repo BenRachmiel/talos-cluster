@@ -47,9 +47,9 @@ preamp:
   config:
     collectorTokenEnabled: true
     listenbrainzEnabled: true
-    # Always admins; anyone else who signs in waits for approval. These are Dex
-    # `sub` claims, which stay the same when a login is renamed.
-    admins:
+    # Decide who is an admin, and cannot be demoted; anyone else who signs in waits
+    # for approval. These are Dex `sub` claims, which outlast a rename of the login.
+    superadmins:
       - CgkxMjI4OTMzNDgSBmdpdGh1Yg # BenRachmiel
     # The token is one person's profile (BenRachmiel's sub)
     listenbrainzUser: CgkxMjI4OTMzNDgSBmdpdGh1Yg
