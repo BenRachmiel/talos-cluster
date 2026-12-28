@@ -13,6 +13,16 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
+      # Schemas are read from disk: fetching them one by one over HTTP fails now and then
+      - uses: actions/checkout@v7
+        with:
+          repository: yannh/kubernetes-json-schema
+          path: schemas/kubernetes
+          sparse-checkout: v${{ env.KUBE_VERSION }}-standalone-strict
+      - uses: actions/checkout@v7
+        with:
+          repository: datreeio/CRDs-catalog
+          path: schemas/crds
       - name: Render charts
         run: |
           mkdir rendered
@@ -36,6 +46,6 @@ jobs:
             -strict -summary
             -kubernetes-version ${{ env.KUBE_VERSION }}
             -skip CustomResourceDefinition
-            -schema-location default
-            -schema-location https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json
+            -schema-location schemas/kubernetes/{{.NormalizedKubernetesVersion}}-standalone{{.StrictSuffix}}/{{.ResourceKind}}{{.KindSuffix}}.json
+            -schema-location schemas/crds/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json
             argocd infrastructure rendered
