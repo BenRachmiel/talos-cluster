@@ -53,9 +53,6 @@ preamp:
       - CgkxMjI4OTMzNDgSBmdpdGh1Yg # BenRachmiel
     # The token is one person's profile (BenRachmiel's sub)
     listenbrainzUser: CgkxMjI4OTMzNDgSBmdpdGh1Yg
-    # One-time move of what the web player filed under its old user. Remove once
-    # preamp has logged the rows moved.
-    mergeUsers: rig=CgkxMjI4OTMzNDgSBmdpdGh1Yg
   secrets:
     existingSecret: rig-preamp-secrets
   persistence:
