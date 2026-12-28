@@ -1,0 +1,23 @@
+# The pod side cannot block a Gateway address: Cilium enforces that on the Gateway itself.
+# CI job pods are refused there, so they use the public names like any outside client.
+apiVersion: cilium.io/v2
+kind: CiliumClusterwideNetworkPolicy
+metadata:
+  name: no-ci-jobs-to-gateway
+spec:
+  endpointSelector:
+    matchExpressions:
+      - key: reserved:ingress
+        operator: Exists
+  enableDefaultDeny:
+    ingress: false
+    egress: false
+  ingressDeny:
+    - fromEndpoints:
+        - matchExpressions:
+            - key: k8s:io.kubernetes.pod.namespace
+              operator: In
+              values: [gitlab-runner]
+            - key: app
+              operator: NotIn
+              values: [gitlab-runner]
