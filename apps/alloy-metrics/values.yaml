@@ -66,6 +66,47 @@ alloy:
         }
       }
 
+      // kube-state-metrics' own metrics, on a second port the annotations cannot name
+      discovery.kubernetes "ksm_telemetry" {
+        role = "pod"
+        namespaces {
+          names = ["monitoring"]
+        }
+        selectors {
+          role  = "pod"
+          label = "app.kubernetes.io/name=kube-state-metrics"
+        }
+      }
+
+      discovery.relabel "ksm_telemetry" {
+        targets = discovery.kubernetes.ksm_telemetry.targets
+        rule {
+          source_labels = ["__meta_kubernetes_pod_ip"]
+          target_label  = "__address__"
+          replacement   = "$1:8081"
+        }
+        rule {
+          target_label = "job"
+          replacement  = "kube-state-metrics"
+        }
+        rule {
+          target_label = "namespace"
+          replacement  = "monitoring"
+        }
+        rule {
+          source_labels = ["__meta_kubernetes_pod_name"]
+          target_label  = "pod"
+        }
+      }
+
+      prometheus.scrape "ksm_telemetry" {
+        targets    = discovery.relabel.ksm_telemetry.output
+        forward_to = [prometheus.remote_write.victoriametrics.receiver]
+        clustering {
+          enabled = true
+        }
+      }
+
       // ============================================================
       // VM COMPONENTS — dedicated scrape targets
       // ============================================================
