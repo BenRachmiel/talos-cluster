@@ -19,7 +19,7 @@ spec:
       containers:
         - name: portfolio
           # SHA-pinned tag is immutable, so IfNotPresent + pin the tag to roll.
-          image: ghcr.io/benrachmiel/portfolio:sha-16de1dc1
+          image: ghcr.io/benrachmiel/portfolio:sha-aee8104a
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8080
