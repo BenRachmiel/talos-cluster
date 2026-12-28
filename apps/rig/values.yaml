@@ -9,6 +9,10 @@ oauthProxy:
     - --skip-auth-route=GET=^/sw\.js$
     - --skip-auth-route=GET=^/icon[-.].*\.(png|svg)$
 
+# GitHub logins that may change the library; everyone else in the org can listen
+admins:
+  - BenRachmiel
+
 resources:
   requests:
     cpu: 1000m
@@ -47,6 +51,11 @@ preamp:
   config:
     collectorTokenEnabled: true
     listenbrainzEnabled: true
+    # The token is one person's profile
+    listenbrainzUser: BenRachmiel
+    # One-time move to the GitHub login, from the web player's old user and from
+    # Dex's opaque subject id. Remove once preamp has logged the rows moved.
+    renameUsers: rig=BenRachmiel,CgkxMjI4OTMzNDgSBmdpdGh1Yg=BenRachmiel
   secrets:
     existingSecret: rig-preamp-secrets
   persistence:
