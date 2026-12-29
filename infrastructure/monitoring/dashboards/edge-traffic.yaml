@@ -435,7 +435,7 @@ data:
           "gridPos": {
             "x": 0,
             "y": 6,
-            "w": 13,
+            "w": 8,
             "h": 11
           },
           "description": "Successful SSH logins, plus GitLab requests that only work when signed in. City is approximate. Sign-ins to the k8s apps are not included: the edge cannot see inside them.",
@@ -562,9 +562,9 @@ data:
             "uid": "${datasource}"
           },
           "gridPos": {
-            "x": 13,
+            "x": 8,
             "y": 6,
-            "w": 11,
+            "w": 10,
             "h": 11
           },
           "fieldConfig": {
@@ -637,6 +637,18 @@ data:
                     "value": 120
                   }
                 ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Account"
+                },
+                "properties": [
+                  {
+                    "id": "custom.width",
+                    "value": 80
+                  }
+                ]
               }
             ]
           },
@@ -659,13 +671,15 @@ data:
                 },
                 "indexByName": {
                   "how": 0,
-                  "client_ip": 1,
-                  "city": 2,
-                  "network": 3,
-                  "Value #A": 4
+                  "account": 1,
+                  "client_ip": 2,
+                  "city": 3,
+                  "network": 4,
+                  "Value #A": 5
                 },
                 "renameByName": {
                   "how": "Via",
+                  "account": "Account",
                   "client_ip": "IP",
                   "city": "City",
                   "network": "Network",
@@ -680,12 +694,244 @@ data:
                 "type": "loki",
                 "uid": "${datasource}"
               },
-              "expr": "topk(50, sum by (how, client_ip, city, network) (count_over_time({unit=~\"sshd.service|gitlab-workhorse.service\"} |~ `^Accepted |\"(GET|POST) (/api/v4/user_counts|/api/v4/user|[^ ]+/git-receive-pack)([?][^ ]*)? HTTP/[0-9.]+\" 200 ` | country_code!=\"\" | label_format how=`{{ if eq .unit \"sshd.service\" }}SSH{{ else }}GitLab{{ end }}` [$__range])))",
+              "expr": "topk(50, sum by (how, account, client_ip, city, network) (count_over_time({unit=~\"sshd.service|gitlab-workhorse.service\"} |~ `^Accepted |\"(GET|POST) (/api/v4/user_counts|/api/v4/user|[^ ]+/git-receive-pack)([?][^ ]*)? HTTP/[0-9.]+\" 200 ` | regexp `^Accepted \\S+ for (?P<account>\\S+) from ` | country_code!=\"\" | label_format how=`{{ if eq .unit \"sshd.service\" }}SSH{{ else }}GitLab{{ end }}` [$__range])))",
               "refId": "A",
               "queryType": "instant"
             }
           ],
-          "description": "Same data as the map."
+          "description": "Same data as the map. Account is the Linux user of an SSH login: git means GitLab, detailed in \"Git over SSH\"."
+        },
+        {
+          "id": 20,
+          "type": "table",
+          "title": "Successful admin logins",
+          "description": "root and bbr. An address you do not recognise here matters more than anything else on this page.",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "gridPos": {
+            "x": 18,
+            "y": 6,
+            "w": 6,
+            "h": 11
+          },
+          "fieldConfig": {
+            "defaults": {
+              "custom": {
+                "align": "auto"
+              },
+              "color": {
+                "mode": "fixed",
+                "fixedColor": "blue"
+              }
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Count"
+                },
+                "properties": [
+                  {
+                    "id": "custom.width",
+                    "value": 90
+                  },
+                  {
+                    "id": "custom.cellOptions",
+                    "value": {
+                      "type": "gauge",
+                      "mode": "basic",
+                      "valueDisplayMode": "text"
+                    }
+                  },
+                  {
+                    "id": "min",
+                    "value": 0
+                  }
+                ]
+              }
+            ]
+          },
+          "options": {
+            "showHeader": true,
+            "cellHeight": "sm",
+            "sortBy": [
+              {
+                "displayName": "Count",
+                "desc": true
+              }
+            ]
+          },
+          "transformations": [
+            {
+              "id": "organize",
+              "options": {
+                "excludeByName": {
+                  "Time": true
+                },
+                "indexByName": {
+                  "user": 0,
+                  "ip": 1,
+                  "Value #A": 2
+                },
+                "renameByName": {
+                  "user": "User",
+                  "ip": "IP",
+                  "Value #A": "Count"
+                }
+              }
+            }
+          ],
+          "targets": [
+            {
+              "datasource": {
+                "type": "loki",
+                "uid": "${datasource}"
+              },
+              "expr": "topk(15, sum by (user, ip) (count_over_time({unit=\"sshd.service\"} |= \"Accepted \" | regexp `for (?P<user>\\S+) from (?P<ip>\\S+) port` | user!=\"git\" [$__range])))",
+              "refId": "A",
+              "queryType": "instant"
+            }
+          ]
+        },
+        {
+          "id": 117,
+          "type": "table",
+          "title": "Git over SSH",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 17,
+            "w": 24,
+            "h": 9
+          },
+          "fieldConfig": {
+            "defaults": {
+              "custom": {
+                "align": "auto"
+              },
+              "color": {
+                "mode": "fixed",
+                "fixedColor": "blue"
+              }
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Count"
+                },
+                "properties": [
+                  {
+                    "id": "custom.width",
+                    "value": 110
+                  },
+                  {
+                    "id": "custom.cellOptions",
+                    "value": {
+                      "type": "gauge",
+                      "mode": "basic",
+                      "valueDisplayMode": "text"
+                    }
+                  },
+                  {
+                    "id": "min",
+                    "value": 0
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "IP"
+                },
+                "properties": [
+                  {
+                    "id": "custom.width",
+                    "value": 130
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "City"
+                },
+                "properties": [
+                  {
+                    "id": "custom.width",
+                    "value": 120
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Status"
+                },
+                "properties": [
+                  {
+                    "id": "custom.width",
+                    "value": 80
+                  }
+                ]
+              }
+            ]
+          },
+          "options": {
+            "showHeader": true,
+            "cellHeight": "sm",
+            "sortBy": [
+              {
+                "displayName": "Count",
+                "desc": true
+              }
+            ]
+          },
+          "transformations": [
+            {
+              "id": "organize",
+              "options": {
+                "excludeByName": {
+                  "Time": true
+                },
+                "indexByName": {
+                  "user": 0,
+                  "project": 1,
+                  "client_ip": 2,
+                  "city": 3,
+                  "network": 4,
+                  "status": 5,
+                  "Value #A": 6
+                },
+                "renameByName": {
+                  "user": "User",
+                  "project": "Project",
+                  "client_ip": "IP",
+                  "city": "City",
+                  "network": "Network",
+                  "status": "Status",
+                  "Value #A": "Count"
+                }
+              }
+            }
+          ],
+          "targets": [
+            {
+              "datasource": {
+                "type": "loki",
+                "uid": "${datasource}"
+              },
+              "expr": "topk(100, sum by (user, project, client_ip, city, network, status) (count_over_time({unit=\"gitlab-ssh\"} | logfmt [$__range])))",
+              "refId": "A",
+              "queryType": "instant"
+            }
+          ],
+          "description": "Each git operation over SSH, from GitLab's authorization check: who, which project, from where. A status other than 200 was refused."
         },
         {
           "id": 105,
@@ -694,7 +940,7 @@ data:
           "collapsed": false,
           "gridPos": {
             "x": 0,
-            "y": 17,
+            "y": 26,
             "w": 24,
             "h": 1
           },
@@ -710,7 +956,7 @@ data:
           },
           "gridPos": {
             "x": 0,
-            "y": 18,
+            "y": 27,
             "w": 8,
             "h": 9
           },
@@ -834,7 +1080,7 @@ data:
           },
           "gridPos": {
             "x": 8,
-            "y": 18,
+            "y": 27,
             "w": 8,
             "h": 9
           },
@@ -958,7 +1204,7 @@ data:
           },
           "gridPos": {
             "x": 16,
-            "y": 18,
+            "y": 27,
             "w": 8,
             "h": 9
           },
@@ -1082,7 +1328,7 @@ data:
           },
           "gridPos": {
             "x": 0,
-            "y": 27,
+            "y": 36,
             "w": 12,
             "h": 9
           },
@@ -1206,7 +1452,7 @@ data:
           },
           "gridPos": {
             "x": 12,
-            "y": 27,
+            "y": 36,
             "w": 12,
             "h": 9
           },
@@ -1327,7 +1573,7 @@ data:
           "collapsed": false,
           "gridPos": {
             "x": 0,
-            "y": 36,
+            "y": 45,
             "w": 24,
             "h": 1
           },
@@ -1343,7 +1589,7 @@ data:
           },
           "gridPos": {
             "x": 0,
-            "y": 37,
+            "y": 46,
             "w": 9,
             "h": 9
           },
@@ -1435,7 +1681,7 @@ data:
           },
           "gridPos": {
             "x": 9,
-            "y": 37,
+            "y": 46,
             "w": 15,
             "h": 9
           },
@@ -1495,7 +1741,7 @@ data:
           },
           "gridPos": {
             "x": 0,
-            "y": 46,
+            "y": 55,
             "w": 12,
             "h": 10
           },
@@ -1615,7 +1861,7 @@ data:
           },
           "gridPos": {
             "x": 12,
-            "y": 46,
+            "y": 55,
             "w": 7,
             "h": 10
           },
@@ -1707,7 +1953,7 @@ data:
           },
           "gridPos": {
             "x": 19,
-            "y": 46,
+            "y": 55,
             "w": 5,
             "h": 10
           },
@@ -1789,100 +2035,6 @@ data:
           ]
         },
         {
-          "id": 20,
-          "type": "table",
-          "title": "Successful admin logins",
-          "description": "root and bbr. An address you do not recognise here matters more than anything else on this page.",
-          "datasource": {
-            "type": "loki",
-            "uid": "${datasource}"
-          },
-          "gridPos": {
-            "x": 0,
-            "y": 56,
-            "w": 8,
-            "h": 10
-          },
-          "fieldConfig": {
-            "defaults": {
-              "custom": {
-                "align": "auto"
-              },
-              "color": {
-                "mode": "fixed",
-                "fixedColor": "blue"
-              }
-            },
-            "overrides": [
-              {
-                "matcher": {
-                  "id": "byName",
-                  "options": "Count"
-                },
-                "properties": [
-                  {
-                    "id": "custom.width",
-                    "value": 160
-                  },
-                  {
-                    "id": "custom.cellOptions",
-                    "value": {
-                      "type": "gauge",
-                      "mode": "basic",
-                      "valueDisplayMode": "text"
-                    }
-                  },
-                  {
-                    "id": "min",
-                    "value": 0
-                  }
-                ]
-              }
-            ]
-          },
-          "options": {
-            "showHeader": true,
-            "cellHeight": "sm",
-            "sortBy": [
-              {
-                "displayName": "Count",
-                "desc": true
-              }
-            ]
-          },
-          "transformations": [
-            {
-              "id": "organize",
-              "options": {
-                "excludeByName": {
-                  "Time": true
-                },
-                "indexByName": {
-                  "user": 0,
-                  "ip": 1,
-                  "Value #A": 2
-                },
-                "renameByName": {
-                  "user": "User",
-                  "ip": "IP",
-                  "Value #A": "Count"
-                }
-              }
-            }
-          ],
-          "targets": [
-            {
-              "datasource": {
-                "type": "loki",
-                "uid": "${datasource}"
-              },
-              "expr": "topk(15, sum by (user, ip) (count_over_time({unit=\"sshd.service\"} |= \"Accepted \" | regexp `for (?P<user>\\S+) from (?P<ip>\\S+) port` | user!=\"git\" [$__range])))",
-              "refId": "A",
-              "queryType": "instant"
-            }
-          ]
-        },
-        {
           "id": 114,
           "type": "logs",
           "title": "Recent SSH activity",
@@ -1891,9 +2043,9 @@ data:
             "uid": "${datasource}"
           },
           "gridPos": {
-            "x": 8,
-            "y": 56,
-            "w": 16,
+            "x": 0,
+            "y": 65,
+            "w": 24,
             "h": 10
           },
           "options": {
@@ -1923,7 +2075,7 @@ data:
           "collapsed": false,
           "gridPos": {
             "x": 0,
-            "y": 66,
+            "y": 75,
             "w": 24,
             "h": 1
           },
@@ -1940,7 +2092,7 @@ data:
           },
           "gridPos": {
             "x": 0,
-            "y": 67,
+            "y": 76,
             "w": 12,
             "h": 8
           },
@@ -1999,7 +2151,7 @@ data:
           },
           "gridPos": {
             "x": 12,
-            "y": 67,
+            "y": 76,
             "w": 12,
             "h": 8
           },
@@ -2059,7 +2211,7 @@ data:
           },
           "gridPos": {
             "x": 0,
-            "y": 75,
+            "y": 84,
             "w": 12,
             "h": 10
           },
@@ -2150,7 +2302,7 @@ data:
           },
           "gridPos": {
             "x": 12,
-            "y": 75,
+            "y": 84,
             "w": 5,
             "h": 10
           },
@@ -2241,7 +2393,7 @@ data:
           },
           "gridPos": {
             "x": 17,
-            "y": 75,
+            "y": 84,
             "w": 7,
             "h": 10
           },
@@ -2333,7 +2485,7 @@ data:
           },
           "gridPos": {
             "x": 0,
-            "y": 85,
+            "y": 94,
             "w": 12,
             "h": 10
           },
@@ -2427,7 +2579,7 @@ data:
           },
           "gridPos": {
             "x": 12,
-            "y": 85,
+            "y": 94,
             "w": 12,
             "h": 10
           },
@@ -2534,7 +2686,7 @@ data:
           },
           "gridPos": {
             "x": 0,
-            "y": 95,
+            "y": 104,
             "w": 24,
             "h": 10
           },
