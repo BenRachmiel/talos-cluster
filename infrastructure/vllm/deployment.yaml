@@ -33,7 +33,7 @@ spec:
         nvidia.com/gpu.present: "true"
       containers:
         - name: vllm
-          image: vllm/vllm-openai:v0.35.0
+          image: vllm/vllm-openai:v0.36.0
           args:
             - $(MODEL)
             - --revision
