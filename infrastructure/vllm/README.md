@@ -1,6 +1,6 @@
 # vLLM (GPU inference)
 
-OpenAI-compatible LLM serving on the RTX A5000 (node `talos-3sa-exn`, 24 GB VRAM).
+OpenAI-compatible LLM serving on two RTX A5000s (node `talos-3sa-exn`, 24 GB VRAM each).
 
 ## How the GPU gets here
 
@@ -13,14 +13,14 @@ by any in-cluster driver DaemonSet:
   (`infrastructure/nvidia-runtime/`).
 - `apps/nvidia-device-plugin/` advertises `nvidia.com/gpu`, so pods can request a GPU.
 
-vLLM pods therefore just need `runtimeClassName: nvidia` + a `nvidia.com/gpu: 1`
+vLLM pods therefore just need `runtimeClassName: nvidia` + a `nvidia.com/gpu: 2`
 limit (both set in `deployment.yaml`).
 
 ## Changing the model
 
 Edit `MODEL` (and `MAX_MODEL_LEN` if needed) in `deployment.yaml`. Any HuggingFace
 repo id works. Weights are cached on the `vllm-model-cache` PVC (nvme rbd), so a
-model is only downloaded once. Keep the model inside 24 GB of VRAM; for anything
+model is only downloaded once. Keep the model inside 48 GB of VRAM; for anything
 large that means a 4-bit (AWQ/GPTQ) build.
 
 The startup log line `GPU KV cache size: N tokens` is the context pool shared by

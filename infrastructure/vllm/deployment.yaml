@@ -1,4 +1,4 @@
-# vLLM OpenAI-compatible server on the A5000.
+# vLLM OpenAI-compatible server on two A5000s.
 #
 # ── To change the served model ──────────────────────────────────────────────
 # Edit the MODEL, MODEL_REVISION and MAX_MODEL_LEN env vars below and the
@@ -15,7 +15,7 @@ metadata:
 spec:
   replicas: 1
   strategy:
-    type: Recreate # single GPU — never run two model-loading pods at once
+    type: Recreate # both GPUs — never run two model-loading pods at once
   selector:
     matchLabels:
       app: vllm
@@ -40,13 +40,16 @@ spec:
             - $(MODEL_REVISION)
             - --served-model-name
             - $(MODEL)
+            # Trial: also answer to the previous name, which LiteLLM asks for.
+            - hyperhuzaifa/Qwen3.6-35B-A3B-W4A16-AWQ
+            - --tensor-parallel-size
+            - "2"
+            # No GPU peer-to-peer between passed-through consumer cards.
+            - --disable-custom-all-reduce
             - --max-model-len
             - $(MAX_MODEL_LEN)
             - --gpu-memory-utilization
-            - "0.95" # ~19GiB of weights on a 24GB card; claim more
-            # fp8 KV cache halves KV memory.
-            - --kv-cache-dtype
-            - fp8
+            - "0.92"
             # Trade images and concurrency for context: skip the vision tower,
             # cap parallel requests (the hybrid layers cost VRAM per request)
             # and compile CUDA graphs only for those batch sizes.
@@ -59,33 +62,38 @@ spec:
             # rejects it unless tool calling is enabled.
             - --enable-auto-tool-choice
             - --tool-call-parser
-            - qwen3_coder
+            - qwen4
             - --reasoning-parser
-            - qwen3
+            - qwen4
           env:
-            # Qwen3.6-35B-A3B: MoE (35B total / 3B active), 4-bit community
-            # build with no published quality benchmarks, so pinned by commit.
+            # Qwen4-35B-A3B: MoE (35B total / 3B active) plus a ~20GiB n-gram
+            # table that vLLM keeps in host RAM. 4-bit community build, so
+            # pinned by commit.
             - name: MODEL
-              value: hyperhuzaifa/Qwen3.6-35B-A3B-W4A16-AWQ
+              value: ldd19/Qwen4-35B-A3B-AWQ-W4A16-FP8PLE
             - name: MODEL_REVISION
-              value: 0cb4bb6c7a08b9e52b3042a8416c3e1e89737dcc
+              value: 4814c0c91835681d937dfdbd4f3097f1e4d0ca7f
             - name: MAX_MODEL_LEN
-              value: "102400"
+              value: "65536"
             - name: HF_HOME
               value: /root/.cache/huggingface
             # HF's Xet backend downloads at a crawl on this network (~KB/s);
             # force the classic CDN path, which saturates the link.
             - name: HF_HUB_DISABLE_XET
               value: "1"
+            - name: NCCL_P2P_DISABLE
+              value: "1"
+            - name: VLLM_USE_FLASHINFER_SAMPLER
+              value: "0"
           ports:
             - name: http
               containerPort: 8000
           resources:
             limits:
-              nvidia.com/gpu: "1"
+              nvidia.com/gpu: "2"
             requests:
               cpu: "2"
-              memory: 8Gi
+              memory: 32Gi
           volumeMounts:
             - name: model-cache
               mountPath: /root/.cache/huggingface
