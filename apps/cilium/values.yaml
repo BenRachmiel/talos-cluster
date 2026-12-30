@@ -135,9 +135,11 @@ operator:
       cpu: 50m
       memory: 128Mi
 
+# At 512Mi the agent thrashes: it re-reads its own binaries from disk without
+# end and its BPF compiles get killed
 resources:
   limits:
-    memory: 512Mi
+    memory: 1Gi
   requests:
     cpu: 100m
-    memory: 128Mi
+    memory: 512Mi
