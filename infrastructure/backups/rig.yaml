@@ -80,7 +80,7 @@ spec:
             fsGroup: 1000
           initContainers:
             - name: snapshot
-              image: python:3.14.11-alpine3.25
+              image: python:3.15.3-alpine3.25
               command: ["python", "/script/snapshot.py"]
               # The app's own user, so SQLite's side files stay usable by the app
               securityContext:
@@ -155,7 +155,7 @@ spec:
             fsGroup: 1000
           initContainers:
             - name: snapshot
-              image: python:3.14.11-alpine3.25
+              image: python:3.15.3-alpine3.25
               command: ["python", "/script/snapshot.py"]
               # The app's own user, so SQLite's side files stay usable by the app
               securityContext:
