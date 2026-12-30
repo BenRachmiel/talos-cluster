@@ -5,6 +5,14 @@ bucket `homelab-backups` (`tofu-oci`, `backups/`) as
 `{etcd,vault,databases}/{daily,weekly,monthly}.age`.
 `weekly` is written on Sundays, `monthly` on the 1st.
 
+## rig and preamp
+
+`rig-data-backup` and `preamp-data-backup` (namespace `rig`) upload `{rig-data,preamp-data}/daily.age`
+only, and the bucket keeps about three days of them. Each is a tar of the SQLite database
+(`rig.db` with `discover.json`, or `preamp.db`). To restore, scale the app to 0, replace the
+files on its volume, delete any `-wal` and `-shm` files, and scale up. preamp also needs its
+`PREAMP_ENCRYPTION_KEY` from Vault; its cover art cache is not backed up.
+
 ## Databases
 
 `database-backup` dumps the AWX and LiteLLM databases to the `database-backups` volume

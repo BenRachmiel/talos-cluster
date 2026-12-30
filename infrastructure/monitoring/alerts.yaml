@@ -10,7 +10,7 @@ spec:
     - name: homelab
       rules:
         - alert: BackupMissed
-          expr: time() - max by (cronjob) (kube_cronjob_status_last_successful_time{namespace="backups"}) > 26 * 3600
+          expr: time() - max by (cronjob) (kube_cronjob_status_last_successful_time{namespace=~"backups|rig"}) > 26 * 3600
           for: 10m
           labels:
             severity: critical
