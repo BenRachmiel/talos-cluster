@@ -31,6 +31,38 @@ spec:
       runtimeClassName: nvidia # inject NVIDIA driver libs + GPU devices
       nodeSelector:
         nvidia.com/gpu.present: "true"
+      initContainers:
+        - name: tokenizer
+          image: vllm/vllm-openai:v0.36.0
+          command: [sh, -c]
+          args:
+            - >-
+              hf download "$MODEL" --revision "$MODEL_REVISION"
+              --include "tokenizer-compat/*"
+              --local-dir "$HF_HOME/tokenizer/$MODEL_REVISION"
+          env: &env
+            # Qwen4-35B-A3B: MoE (35B total / 3B active) plus a ~20GiB n-gram
+            # table that vLLM keeps in host RAM. 4-bit community build, so
+            # pinned by commit.
+            - name: MODEL
+              value: ldd19/Qwen4-35B-A3B-AWQ-W4A16-FP8PLE
+            - name: MODEL_REVISION
+              value: 4814c0c91835681d937dfdbd4f3097f1e4d0ca7f
+            - name: MAX_MODEL_LEN
+              value: "65536"
+            - name: HF_HOME
+              value: /root/.cache/huggingface
+            # HF's Xet backend downloads at a crawl on this network (~KB/s);
+            # force the classic CDN path, which saturates the link.
+            - name: HF_HUB_DISABLE_XET
+              value: "1"
+            - name: NCCL_P2P_DISABLE
+              value: "1"
+            - name: VLLM_USE_FLASHINFER_SAMPLER
+              value: "0"
+          volumeMounts:
+            - name: model-cache
+              mountPath: /root/.cache/huggingface
       containers:
         - name: vllm
           image: vllm/vllm-openai:v0.36.0
@@ -42,6 +74,10 @@ spec:
             - $(MODEL)
             # Trial: also answer to the previous name, which LiteLLM asks for.
             - hyperhuzaifa/Qwen3.6-35B-A3B-W4A16-AWQ
+            # Qwen4's own tokenizer is Python from the model repo, which would
+            # need --trust-remote-code. This is its plain-data equivalent.
+            - --tokenizer
+            - /root/.cache/huggingface/tokenizer/$(MODEL_REVISION)/tokenizer-compat
             - --tensor-parallel-size
             - "2"
             # No GPU peer-to-peer between passed-through consumer cards.
@@ -65,26 +101,7 @@ spec:
             - qwen4
             - --reasoning-parser
             - qwen4
-          env:
-            # Qwen4-35B-A3B: MoE (35B total / 3B active) plus a ~20GiB n-gram
-            # table that vLLM keeps in host RAM. 4-bit community build, so
-            # pinned by commit.
-            - name: MODEL
-              value: ldd19/Qwen4-35B-A3B-AWQ-W4A16-FP8PLE
-            - name: MODEL_REVISION
-              value: 4814c0c91835681d937dfdbd4f3097f1e4d0ca7f
-            - name: MAX_MODEL_LEN
-              value: "65536"
-            - name: HF_HOME
-              value: /root/.cache/huggingface
-            # HF's Xet backend downloads at a crawl on this network (~KB/s);
-            # force the classic CDN path, which saturates the link.
-            - name: HF_HUB_DISABLE_XET
-              value: "1"
-            - name: NCCL_P2P_DISABLE
-              value: "1"
-            - name: VLLM_USE_FLASHINFER_SAMPLER
-              value: "0"
+          env: *env
           ports:
             - name: http
               containerPort: 8000
