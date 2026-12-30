@@ -78,6 +78,9 @@ spec:
             # need --trust-remote-code. This is its plain-data equivalent.
             - --tokenizer
             - /root/.cache/huggingface/tokenizer/$(MODEL_REVISION)/tokenizer-compat
+            # Or vLLM picks "qwen4" mode, which rejects chat without the repo's code.
+            - --tokenizer-mode
+            - hf
             - --tensor-parallel-size
             - "2"
             # No GPU peer-to-peer between passed-through consumer cards.
