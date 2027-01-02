@@ -68,7 +68,7 @@ data:
             "name": "site",
             "type": "custom",
             "label": "Site (request panels)",
-            "query": "argo.k8s.benrachmiel.org,awx.k8s.benrachmiel.org,benrachmiel.org,dex.k8s.benrachmiel.org,grafana.k8s.benrachmiel.org,hubble.k8s.benrachmiel.org,libalevin.com,litellm.k8s.benrachmiel.org,mlflow.k8s.benrachmiel.org,rig.k8s.benrachmiel.org,slskd.k8s.benrachmiel.org,sonarqube.k8s.benrachmiel.org,www.benrachmiel.org,www.libalevin.com",
+            "query": "argo.k8s.benrachmiel.org,benrachmiel.org,dex.k8s.benrachmiel.org,grafana.k8s.benrachmiel.org,hubble.k8s.benrachmiel.org,libalevin.com,litellm.k8s.benrachmiel.org,mlflow.k8s.benrachmiel.org,rig.k8s.benrachmiel.org,slskd.k8s.benrachmiel.org,sonarqube.k8s.benrachmiel.org,www.benrachmiel.org,www.libalevin.com",
             "options": [],
             "includeAll": true,
             "allValue": ".*",

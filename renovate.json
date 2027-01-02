@@ -4,7 +4,7 @@
   "kubernetes": { "managerFilePatterns": ["/^infrastructure/.+\\.yaml$/"] },
   "packageRules": [
     {
-      "description": "A major version is a migration, and AWX is tested against 15",
+      "description": "A major version is a migration",
       "matchPackageNames": ["ghcr.io/cloudnative-pg/postgresql"],
       "matchUpdateTypes": ["major"],
       "enabled": false
