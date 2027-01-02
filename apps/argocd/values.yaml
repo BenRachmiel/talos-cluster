@@ -5,7 +5,9 @@
 
 global:
   image:
-    tag: v3.6.7 # chart 10.20.12 ships 3.6.6; drop once a chart ships >= 3.6.7
+    # Renovate only tracks this pin when repository sits next to tag
+    repository: quay.io/argoproj/argocd
+    tag: v3.6.7 # pinned ahead of the chart; drop once a chart ships >= 3.6.7
   networkPolicy:
     create: false
 
