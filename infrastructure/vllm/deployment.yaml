@@ -72,8 +72,6 @@ spec:
             - $(MODEL_REVISION)
             - --served-model-name
             - $(MODEL)
-            # Trial: also answer to the previous name, which LiteLLM asks for.
-            - hyperhuzaifa/Qwen3.6-35B-A3B-W4A16-AWQ
             # Qwen4's own tokenizer is Python from the model repo, which would
             # need --trust-remote-code. This is its plain-data equivalent.
             - --tokenizer
