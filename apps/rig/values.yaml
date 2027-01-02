@@ -32,7 +32,7 @@ secrets:
 # Plans imports of ripped CDs from the slskd inbox
 llm:
   url: http://litellm.litellm.svc.cluster.local:4000/v1
-  model: qwen3.6-35b
+  model: qwen-4-35b
 
 # --- Sub-chart overrides ---
 
