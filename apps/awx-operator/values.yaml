@@ -1,3 +1,0 @@
-# Operator only — the AWX instance lives in infrastructure/awx/
-AWX:
-  enabled: false

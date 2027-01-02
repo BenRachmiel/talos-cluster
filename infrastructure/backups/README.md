@@ -15,7 +15,7 @@ files on its volume, delete any `-wal` and `-shm` files, and scale up. preamp al
 
 ## Databases
 
-`database-backup` dumps the AWX and LiteLLM databases to the `database-backups` volume
+`database-backup` dumps the LiteLLM database to the `database-backups` volume
 (CephFS), `<database>/<date>.dump`, and keeps the last seven of each. mlflow and sonarqube
 are hibernated and not included.
 
@@ -38,7 +38,6 @@ Decrypt with the age identity that matches the recipient in the CronJobs:
   the keys of the cluster that took the snapshot.
 - Databases: `snapshot` is a tar of `<database>.dump` files (on CephFS they are plain
   files). Stop the app, then `pg_restore --clean --if-exists --no-owner -h <host> -U <database>
-  -d <database> <database>.dump`. LiteLLM also needs its `salt-key` from Vault, AWX its
-  `secret-key`.
+  -d <database> <database>.dump`. LiteLLM also needs its `salt-key` from Vault.
 
 Keep the age identity, the Vault unseal keys and the talosconfig outside the homelab.

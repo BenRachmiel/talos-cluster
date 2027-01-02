@@ -14,13 +14,6 @@ spec:
     name: databases-backup
     creationPolicy: Owner
   data:
-    - secretKey: awx
-      remoteRef:
-        conversionStrategy: Default
-        decodingStrategy: None
-        key: awx/database
-        metadataPolicy: None
-        property: password
     - secretKey: litellm
       remoteRef:
         conversionStrategy: Default
@@ -82,30 +75,6 @@ spec:
           securityContext:
             fsGroup: 26 # postgres in the CNPG images
           initContainers:
-            - name: awx
-              image: ghcr.io/cloudnative-pg/postgresql:18.7-system-trixie
-              command: ["sh", "/script/dump.sh"]
-              env:
-                - name: PGHOST
-                  value: awx-db-rw.awx.svc.cluster.local
-                - name: PGDATABASE
-                  value: awx
-                - name: PGUSER
-                  value: awx
-                - name: PGPASSWORD
-                  valueFrom:
-                    secretKeyRef:
-                      name: databases-backup
-                      key: awx
-                - name: KEEP
-                  value: "7"
-              volumeMounts:
-                - name: backups
-                  mountPath: /backups
-                - name: work
-                  mountPath: /work
-                - name: dump-script
-                  mountPath: /script
             - name: litellm
               image: ghcr.io/cloudnative-pg/postgresql:18.7-system-trixie
               command: ["sh", "/script/dump.sh"]
